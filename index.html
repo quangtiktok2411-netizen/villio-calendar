@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Villio — Lịch & Thông tin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#1a1a2e;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a3c2e,#2d6a4f);color:white;padding:20px 16px;text-align:center}
+.header h1{font-size:22px;font-weight:800}
+.header .sub{font-size:13px;opacity:.8;margin-top:4px}
+.tabs{display:flex;background:white;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.tab{flex:1;padding:12px 4px;border:none;background:none;font-size:11px;font-weight:600;color:#999;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
+.tab.active{color:#1a3c2e;border-bottom-color:#1a3c2e}
+.container{max-width:520px;margin:0 auto;padding:16px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-title{font-size:20px;font-weight:700;color:#1a3c2e}
+.nav-btn{width:36px;height:36px;border-radius:50%;border:1px solid #ddd;background:white;font-size:18px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.cal-card{background:white;border-radius:16px;padding:14px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.dow-row,.days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow-row{margin-bottom:6px}
+.dow{text-align:center;font-size:11px;font-weight:700;color:#999;padding:4px 0}
+.day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:default;line-height:1.1;gap:1px}
+.day.today{box-shadow:0 0 0 2px #1a3c2e}
+.day.free{background:#f0fdf4}
+.day .dprice{font-size:8px;font-weight:700;color:#16a34a;opacity:.9}
+.legend{display:flex;gap:10px;margin-top:12px;font-size:11px;color:#666;justify-content:center;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px}
+.ldot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:white;border-radius:12px;padding:12px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.stat .n{font-size:20px;font-weight:800}
+.stat .l{font-size:10px;color:#999;margin-top:2px}
+.next-free{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:12px;margin-top:12px;text-align:center}
+.card{background:white;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08);margin-bottom:14px}
+.card-header{padding:12px 16px;font-size:13px;font-weight:700;color:white}
+.card-row{display:flex;padding:11px 16px;border-bottom:1px solid #f5f5f5;gap:10px;align-items:flex-start}
+.card-row:last-child{border-bottom:none}
+.card-row .key{font-size:11px;font-weight:700;color:#999;min-width:100px;text-transform:uppercase;flex-shrink:0;padding-top:1px}
+.card-row .val{font-size:13px;color:#333;line-height:1.5}
+.price-row{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 16px;border-bottom:1px solid #f0f0f0;gap:10px}
+.price-row:last-child{border-bottom:none}
+.price-row .period{font-size:13px;color:#333;font-weight:700}
+.price-row .pdesc{font-size:11px;color:#aaa;margin-top:2px}
+.price-row .price{font-size:14px;font-weight:800;color:#1a3c2e;white-space:nowrap}
+.contact-card{background:linear-gradient(135deg,#1a3c2e,#2d6a4f);color:white;border-radius:14px;padding:16px;margin-bottom:14px;text-align:center}
+.copy-btn{display:block;width:100%;padding:13px;background:#4ade80;color:#1a3c2e;border:none;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px}
+.copy-btn:active{transform:scale(.97)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.chip{background:#f0fdf4;border:1px solid #86efac;border-radius:20px;padding:5px 12px;font-size:12px;color:#166534}
+.sec-title{font-size:13px;font-weight:700;color:#1a3c2e;margin:16px 0 8px;padding-left:4px}
+.page{display:none}
+.page.active{display:block}
+.loader{text-align:center;padding:40px 20px;color:#999}
+.spin{font-size:36px;animation:spin 1s linear infinite;display:block;margin-bottom:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{text-align:center;padding:20px;color:#e63946;font-size:13px}
+.foot-note{text-align:center;font-size:11px;color:#bbb;margin-top:16px;padding:0 10px 20px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1 id="propName">🏡 Villio</h1>
+  <div class="sub" id="propSub">Đang tải...</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('cal')">📅 Lịch</button>
+  <button class="tab" onclick="showTab('price')">💰 Giá</button>
+  <button class="tab" onclick="showTab('info')">🏠 Thông tin</button>
+  <button class="tab" onclick="showTab('rules')">📋 Quy định</button>
+</div>
+
+<!-- LỊCH -->
+<div class="page active" id="tab-cal">
+  <div class="container">
+    <div id="cal-content"><div class="loader"><span class="spin">🌀</span>Đang tải lịch...</div></div>
+  </div>
+</div>
+
+<!-- GIÁ -->
+<div class="page" id="tab-price">
+  <div class="container">
+    <div id="priceContent"><div class="loader"><span class="spin">🌀</span>Đang tải bảng giá...</div></div>
+    <button class="copy-btn" onclick="copyPrice()">📋 Copy bảng giá gửi khách</button>
+  </div>
+</div>
+
+<!-- THÔNG TIN -->
+<div class="page" id="tab-info">
+  <div class="container">
+    <div class="contact-card">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px">📞 Liên hệ đặt phòng</div>
+      <div id="contactPhone" style="font-size:26px;font-weight:900;color:#4ade80;letter-spacing:1px">—</div>
+      <div id="contactName" style="font-size:12px;opacity:.75;margin-top:4px">Hỗ trợ 7/7</div>
+    </div>
+
+    <div class="sec-title">📍 Thông tin cơ sở</div>
+    <div class="card">
+      <div class="card-row"><div class="key">Tên</div><div class="val" id="infoName">—</div></div>
+      <div class="card-row"><div class="key">Địa chỉ</div><div class="val" id="infoAddr">—</div></div>
+      <div class="card-row"><div class="key">Check-in</div><div class="val" id="infoCI">—</div></div>
+      <div class="card-row"><div class="key">Check-out</div><div class="val" id="infoCO">—</div></div>
+      <div class="card-row"><div class="key">Loại hình</div><div class="val">🏠 Thuê nguyên căn</div></div>
+    </div>
+
+    <div class="sec-title">✨ Tiện ích nổi bật</div>
+    <div class="card">
+      <div class="chips" id="amenitiesContent">
+        <div style="color:#999;font-size:13px;padding:4px">Đang tải...</div>
+      </div>
+    </div>
+
+    <div class="sec-title">📍 Vị trí & Khoảng cách</div>
+    <div class="card" id="distancesContent">
+      <div class="card-row"><div class="val" style="color:#999">Đang tải...</div></div>
+    </div>
+
+    <div class="sec-title">🛎 Dịch vụ thêm (có phí)</div>
+    <div class="card" id="extraContent">
+      <div class="card-row"><div class="val" style="color:#999">Đang tải...</div></div>
+    </div>
+
+    <button class="copy-btn" onclick="copyInfo()">📋 Copy thông tin gửi khách</button>
+  </div>
+</div>
+
+<!-- QUY ĐỊNH -->
+<div class="page" id="tab-rules">
+  <div class="container">
+    <div class="sec-title">❌ Nội quy quan trọng</div>
+    <div class="card">
+      <div id="rulesContent" style="padding:12px 16px;font-size:13px;line-height:1.9;color:#333">
+        <div class="loader"><span class="spin">🌀</span>Đang tải...</div>
+      </div>
+    </div>
+    <button class="copy-btn" onclick="copyRules()">📋 Copy nội quy gửi khách</button>
+  </div>
+</div>
+
+<script>
+// Villio — trang lịch trống/bận công khai cho sale/môi giới, dùng chung cho
+// MỌI villa/homestay trên nền tảng (?p=<property_id>). Không đăng nhập, gọi
+// thẳng Supabase REST bằng anon key -- key này chỉ đọc được đúng tập cột an
+// toàn đã giới hạn ở RLS (không tên khách, không SĐT khách, không giá/cọc
+// booking thật). Port từ trang lịch sale gốc của qt_stays, đổi thương hiệu
+// + bỏ khung hoa hồng sale (đặc thù riêng 1 chủ nhà, không áp dụng chung).
+const SUPABASE_URL = 'https://xwzkzfmhbszlcpvbzbfj.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3emt6Zm1oYnN6bGNwdmJ6YmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTE0NjcsImV4cCI6MjEwNDc4NzQ2N30.0pux6OfUCU06Ip_C6xfBJj_miPNBr6lxrVJVTw6Z31A';
+
+const params  = new URLSearchParams(location.search);
+const propId  = params.get('p');
+
+let bookings          = [];
+let propInfo          = null;
+let pricingData       = [];
+let externalBookings  = [];
+let blockedDates      = new Set();
+let calMonth = new Date().getMonth();
+let calYear  = new Date().getFullYear();
+
+const mNames = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6',
+                'Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+const CHANNEL_COLORS = {
+  'Airbnb':'#FF5A5F','Agoda':'#5392FF','Booking.com':'#003580','Khác':'#888888'
+};
+
+// ─── Helpers ───────────────────────────────────────────────
+function showTab(id) {
+  const tabs = ['cal','price','info','rules'];
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', tabs[i] === id));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+async function api(path) {
+  const sep = path.includes('?') ? '&' : '?';
+  const r = await fetch(
+    SUPABASE_URL + '/rest/v1/' + path + sep + 'apikey=' + SUPABASE_KEY,
+    { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }
+  );
+  if (!r.ok) throw new Error('HTTP ' + r.status + ' — ' + path);
+  return r.json();
+}
+
+function fmtMoney(n) {
+  return Number(n).toString().replace(/(\d{1,3})(?=(\d{3})+(?!\d))/g,'$1.') + '₫';
+}
+
+// Dạng gọn cho hiện trên ô lịch nhỏ, vd 2.500.000 -> "2.5tr", 500.000 -> "500k"
+function fmtMoneyShort(n) {
+  n = Number(n);
+  if (!n) return '';
+  if (n >= 1000000) {
+    const tr = n / 1000000;
+    return (Number.isInteger(tr) ? tr : tr.toFixed(1)) + 'tr';
+  }
+  if (n >= 1000) return Math.round(n / 1000) + 'k';
+  return String(n);
+}
+
+// Giá áp dụng cho 1 ngày cụ thể -- ngày lễ khai báo start_date/end_date luôn
+// ưu tiên trước, sau đó xét từng dòng theo đúng sort_order (kéo-thả trong
+// app), dòng nào khớp cả tháng lẫn thứ trước thì dùng giá đó.
+function isoWeekday(date) {
+  const day = date.getDay(); // 0=CN...6=T7
+  return day === 0 ? 7 : day; // ISO: T2=1...CN=7
+}
+
+// Dòng chưa khai months lẫn weekdays coi là chưa cấu hình -- không khớp ngày nào.
+function matchesRecurring(p, month, weekday) {
+  const hasMonths = Array.isArray(p.months) && p.months.length > 0;
+  const hasWeekdays = Array.isArray(p.weekdays) && p.weekdays.length > 0;
+  if (!hasMonths && !hasWeekdays) return false;
+  const monthOk = !hasMonths || p.months.includes(month);
+  const weekdayOk = !hasWeekdays || p.weekdays.includes(weekday);
+  return monthOk && weekdayOk;
+}
+
+function priceForDate(date) {
+  const iso = date.getFullYear() + '-' +
+    String(date.getMonth() + 1).padStart(2, '0') + '-' +
+    String(date.getDate()).padStart(2, '0');
+
+  const holiday = pricingData.find(p =>
+    p.start_date && p.end_date && iso >= p.start_date && iso <= p.end_date);
+  if (holiday) return holiday.price;
+
+  const month = date.getMonth() + 1;
+  const weekday = isoWeekday(date);
+  const match = pricingData.find(p => !p.start_date && matchesRecurring(p, month, weekday));
+  return match ? match.price : null;
+}
+
+// ─── Parse JSONB arrays từ Supabase ────────────────────────
+function parseAmenities(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String);
+  try { const p = JSON.parse(raw); return Array.isArray(p) ? p.map(String) : []; } catch { return []; }
+}
+function parseDistances(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; } catch { return []; }
+}
+function parseExtraServices(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; } catch { return []; }
+}
+function parseBlockedDates(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String);
+  try { const p = JSON.parse(raw); return Array.isArray(p) ? p.map(String) : []; } catch { return []; }
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+  }[c]));
+}
+
+// ─── Load tất cả dữ liệu ───────────────────────────────────
+async function load() {
+  if (!propId) {
+    document.getElementById('cal-content').innerHTML =
+      '<div class="err">❌ Link không hợp lệ, thiếu mã villa<br><small>Vui lòng xin lại link từ chủ villa</small></div>';
+    return;
+  }
+  try {
+    const [props, bks] = await Promise.all([
+      api('properties?id=eq.' + propId +
+          '&select=id,name,address,phone,contact_name,checkin_time,checkout_time,rules,amenities,distances,extra_services,blocked_dates'),
+      api('bookings?property_id=eq.' + propId +
+          '&select=checkin_date,checkout_date&order=checkin_date')
+    ]);
+
+    if (!props.length) throw new Error('Không tìm thấy villa này');
+    propInfo = props[0];
+    bookings = bks;
+
+    // ── Header ──
+    const icon = /villa/i.test(propInfo.name || '') ? '☘️' : '🏡';
+    document.getElementById('propName').textContent = icon + ' ' + propInfo.name;
+    document.getElementById('propSub').textContent =
+      'Check-in: ' + (propInfo.checkin_time || '14:00') +
+      ' • Check-out: ' + (propInfo.checkout_time || '11:30');
+
+    // ── Info tab ──
+    document.getElementById('contactPhone').textContent = propInfo.phone || 'Liên hệ chủ villa';
+    document.getElementById('contactName').textContent  =
+      (propInfo.contact_name || '') + ' — Hỗ trợ 7/7';
+    document.getElementById('infoName').textContent = propInfo.name;
+    document.getElementById('infoAddr').textContent = propInfo.address || '—';
+    document.getElementById('infoCI').textContent   = '⏰ ' + (propInfo.checkin_time  || '14:00');
+    document.getElementById('infoCO').textContent   = '⏰ ' + (propInfo.checkout_time || '11:30');
+
+    const amenities = parseAmenities(propInfo.amenities);
+    document.getElementById('amenitiesContent').innerHTML = amenities.length
+      ? amenities.map(a => `<div class="chip">${escapeHtml(a)}</div>`).join('')
+      : '<div style="padding:4px;color:#999;font-size:13px">Chưa có thông tin</div>';
+
+    const distances = parseDistances(propInfo.distances);
+    document.getElementById('distancesContent').innerHTML = distances.length
+      ? distances.map(d => `
+          <div class="card-row">
+            <div class="key">${escapeHtml(d.place || '')}</div>
+            <div class="val">📍 ${d.km != null ? d.km + ' km' : '—'}</div>
+          </div>`).join('')
+      : '<div class="card-row"><div class="val" style="color:#999">Chưa có thông tin</div></div>';
+
+    const extras = parseExtraServices(propInfo.extra_services);
+    document.getElementById('extraContent').innerHTML = extras.length
+      ? extras.map(e => {
+          const priceStr = e.price && e.price > 0 ? fmtMoney(e.price) : 'Liên hệ';
+          return `<div class="card-row">
+            <div class="key">${escapeHtml(e.name || '')}</div>
+            <div class="val">🔸 ${priceStr}</div>
+          </div>`;
+        }).join('')
+      : '<div class="card-row"><div class="val" style="color:#999">Chưa có thông tin</div></div>';
+
+    const rules = propInfo.rules || '';
+    if (rules.trim()) {
+      const lines = rules.split('\n').filter(l => l.trim());
+      document.getElementById('rulesContent').innerHTML =
+        lines.map(l =>
+          `<div style="padding:5px 0;border-bottom:1px solid #f5f5f5">⭕️ ${escapeHtml(l)}</div>`
+        ).join('');
+    } else {
+      document.getElementById('rulesContent').textContent = 'Chưa có nội quy';
+    }
+
+    blockedDates = new Set(parseBlockedDates(propInfo.blocked_dates));
+
+    await Promise.all([loadPricing(), loadExternalBookings()]);
+    renderCal();
+
+  } catch (e) {
+    console.error(e);
+    document.getElementById('cal-content').innerHTML =
+      `<div class="err">
+        <div style="font-size:48px">❌</div>
+        <p style="margin-top:12px">${escapeHtml(e.message)}</p>
+        <button onclick="load()" style="margin-top:12px;padding:10px 24px;
+          background:#1a3c2e;color:white;border:none;border-radius:20px;cursor:pointer">
+          🔄 Thử lại
+        </button>
+      </div>`;
+  }
+}
+
+// ─── Bảng giá ──────────────────────────────────────────────
+async function loadPricing() {
+  const el = document.getElementById('priceContent');
+  try {
+    const prices = await api(
+      'pricing?select=label,description,price,sort_order,start_date,end_date,months,weekdays' +
+      '&property_id=eq.' + propId +
+      '&order=sort_order'
+    );
+    pricingData = prices || [];
+
+    if (!pricingData.length) {
+      el.innerHTML = '<p style="text-align:center;color:#999;padding:20px">Chưa có bảng giá</p>';
+      return;
+    }
+    let h = '<div class="card"><div class="card-header" style="background:#1a3c2e">💰 Bảng giá</div>';
+    pricingData.forEach(p => {
+      h += `<div class="price-row">
+        <div>
+          <div class="period">${escapeHtml(p.label)}</div>
+          ${p.description ? `<div class="pdesc">${escapeHtml(p.description)}</div>` : ''}
+        </div>
+        <span class="price">${fmtMoney(p.price)}/đêm</span>
+      </div>`;
+    });
+    h += '</div>';
+    el.innerHTML = h;
+  } catch (e) {
+    el.innerHTML = `<p class="err">Lỗi tải bảng giá: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+// ─── External bookings (Airbnb/Agoda...) ───────────────────
+async function loadExternalBookings() {
+  if (!propId) return;
+  try {
+    const nextM = calMonth === 11 ? 0   : calMonth + 1;
+    const nextY = calMonth === 11 ? calYear + 1 : calYear;
+    const start = calYear + '-' + String(calMonth + 1).padStart(2,'0') + '-01';
+    const end   = nextY  + '-' + String(nextM   + 1).padStart(2,'0') + '-01';
+    externalBookings = await api(
+      'external_bookings?select=checkin_date,checkout_date,channel' +
+      '&property_id=eq.' + propId +
+      '&checkin_date=lt.' + end +
+      '&checkout_date=gt.' + start
+    );
+  } catch (_) { externalBookings = []; }
+}
+
+// ─── Calendar ──────────────────────────────────────────────
+function getOcc() {
+  const occ = new Map();
+  bookings.forEach(b => {
+    let d = new Date(b.checkin_date);
+    const co = new Date(b.checkout_date);
+    while (d < co) {
+      if (d.getMonth() === calMonth && d.getFullYear() === calYear)
+        occ.set(d.getDate(), { bg:'#fee2e2', color:'#991b1b', label:'Đặt trực tiếp' });
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  (externalBookings || []).forEach(b => {
+    let d = new Date(b.checkin_date);
+    const co = new Date(b.checkout_date);
+    const c  = CHANNEL_COLORS[b.channel] || '#888';
+    while (d < co) {
+      if (d.getMonth() === calMonth && d.getFullYear() === calYear && !occ.has(d.getDate()))
+        occ.set(d.getDate(), { bg: c+'33', color: c, border: c, label: b.channel });
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  return occ;
+}
+
+function renderCal() {
+  const occ = getOcc();
+  const dim = new Date(calYear, calMonth + 1, 0).getDate();
+  let fdow  = new Date(calYear, calMonth, 1).getDay();
+  fdow = fdow === 0 ? 6 : fdow - 1;   // Mon=0 … Sun=6
+
+  const td = new Date();
+  const isCur = td.getMonth() === calMonth && td.getFullYear() === calYear;
+
+  const blockedSet = new Set();
+  blockedDates.forEach(iso => {
+    const d = new Date(iso + 'T00:00:00');
+    if (d.getMonth() === calMonth && d.getFullYear() === calYear) blockedSet.add(d.getDate());
+  });
+
+  let nextFree = null;
+  for (let d = 1; d <= dim; d++) {
+    const dd = new Date(calYear, calMonth, d);
+    if (!occ.has(d) && !blockedSet.has(d) && dd >= new Date(td.getFullYear(), td.getMonth(), td.getDate())) {
+      nextFree = d; break;
+    }
+  }
+
+  let h = `
+    <div class="cal-nav">
+      <div class="cal-title">${mNames[calMonth]} ${calYear}</div>
+      <div style="display:flex;gap:8px">
+        <button class="nav-btn" onclick="prevM()">‹</button>
+        <button class="nav-btn" onclick="nextM()">›</button>
+      </div>
+    </div>
+    <div class="cal-card">
+      <div class="dow-row">
+        ${['T2','T3','T4','T5','T6','T7','CN'].map(d=>`<div class="dow">${d}</div>`).join('')}
+      </div>
+      <div class="days-grid">`;
+
+  for (let i = 0; i < fdow; i++) h += `<div class="day"></div>`;
+
+  for (let day = 1; day <= dim; day++) {
+    const isT   = isCur && td.getDate() === day;
+    const entry = occ.get(day);
+    const isBlocked = !entry && blockedSet.has(day);
+    let style = '', cls = 'day';
+    let content = String(day);
+    if (entry) {
+      style = `background:${entry.bg};color:${entry.color};` +
+              (entry.border ? `border:1px solid ${entry.border};` : '');
+    } else if (isBlocked) {
+      style = 'background:#e5e7eb;color:#9ca3af;';
+      content = `${day}<span style="font-size:8px">✕</span>`;
+    } else {
+      cls += ' free';
+      const price = priceForDate(new Date(calYear, calMonth, day));
+      const priceLabel = price ? fmtMoneyShort(price) : 'Liên hệ';
+      content = `${day}<span class="dprice">${priceLabel}</span>`;
+    }
+    if (isT) cls += ' today';
+    h += `<div class="${cls}" style="${style}">${content}</div>`;
+  }
+
+  h += `</div></div>
+    <div class="legend">
+      <div class="leg"><div class="ldot" style="background:#fee2e2"></div>Trực tiếp</div>
+      <div class="leg"><div class="ldot" style="background:#FF5A5F33;border:1px solid #FF5A5F"></div>Airbnb</div>
+      <div class="leg"><div class="ldot" style="background:#5392FF33;border:1px solid #5392FF"></div>Agoda</div>
+      <div class="leg"><div class="ldot" style="background:#f0fdf4;border:1px solid #86efac"></div>Trống</div>
+      <div class="leg"><div class="ldot" style="background:#e5e7eb"></div>Bảo trì</div>
+      <div class="leg"><div class="ldot" style="background:white;box-shadow:0 0 0 2px #1a3c2e"></div>Hôm nay</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="n" style="color:#e63946">${occ.size}</div><div class="l">Đã đặt</div></div>
+      <div class="stat"><div class="n" style="color:#16a34a">${dim - occ.size - blockedSet.size}</div><div class="l">Còn trống</div></div>
+      <div class="stat"><div class="n" style="color:#1a3c2e">${dim}</div><div class="l">Tổng ngày</div></div>
+    </div>`;
+
+  if (nextFree) {
+    h += `<div class="next-free">
+      <div style="font-size:12px;color:#666">📅 Ngày trống gần nhất</div>
+      <div style="font-size:18px;font-weight:800;color:#16a34a;margin-top:4px">
+        ${String(nextFree).padStart(2,'0')}/${String(calMonth+1).padStart(2,'0')}/${calYear}
+      </div>
+    </div>`;
+  }
+
+  h += `<p class="foot-note">
+    Lịch tự động cập nhật theo booking mới<br>
+    Liên hệ <strong style="color:#1a3c2e">${escapeHtml(propInfo?.phone || '')}</strong> để đặt phòng · Chạy trên <strong style="color:#1a3c2e">Villio</strong>
+  </p>`;
+
+  document.getElementById('cal-content').innerHTML = h;
+}
+
+function prevM() {
+  calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+  loadExternalBookings().then(() => renderCal());
+}
+function nextM() {
+  calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+  loadExternalBookings().then(() => renderCal());
+}
+
+// ─── Copy buttons ──────────────────────────────────────────
+function doCopy(txt, msg) {
+  const fn = () => {
+    const t = document.createElement('textarea');
+    t.value = txt; document.body.appendChild(t); t.select();
+    document.execCommand('copy'); document.body.removeChild(t);
+    alert('✅ ' + msg);
+  };
+  navigator.clipboard
+    ? navigator.clipboard.writeText(txt).then(() => alert('✅ ' + msg)).catch(fn)
+    : fn();
+}
+
+function copyPrice() {
+  const name = propInfo?.name || 'Villio';
+  const phone = propInfo?.phone || '';
+  const priceText = pricingData.length
+    ? pricingData.map(p => `• ${p.label}: ${fmtMoney(p.price)}/đêm`).join('\n')
+    : 'Liên hệ để biết giá';
+  doCopy(`💰 BẢNG GIÁ ${name.toUpperCase()}\n\n${priceText}\n\n📞 Đặt phòng: ${phone}`,
+         'Đã copy bảng giá!');
+}
+
+function copyInfo() {
+  const p = propInfo || {};
+  const amenities = parseAmenities(p.amenities);
+  const extras    = parseExtraServices(p.extra_services);
+  const amenTxt   = amenities.length ? amenities.join(', ') : 'Liên hệ để biết thêm';
+  const extraTxt  = extras.length
+    ? extras.map(e => `• ${e.name}${e.price > 0 ? ': ' + fmtMoney(e.price) : ''}`).join('\n')
+    : '';
+  doCopy(
+    `🏠 ${p.name || ''}\n📍 ${p.address || ''}\n\n` +
+    `⏰ Check-in: ${p.checkin_time || '14:00'}\n⏰ Check-out: ${p.checkout_time || '11:30'}\n\n` +
+    `✨ Tiện ích: ${amenTxt}\n` +
+    (extraTxt ? `\n🛎 Dịch vụ thêm:\n${extraTxt}\n` : '') +
+    `\n📞 Liên hệ: ${p.phone || ''} (${p.contact_name || ''})`,
+    'Đã copy thông tin!');
+}
+
+function copyRules() {
+  const p     = propInfo || {};
+  const rules = (p.rules || '').split('\n').filter(l => l.trim()).map(l => `⭕️ ${l}`).join('\n');
+  doCopy(
+    `❌ NỘI QUY ${(p.name || '').toUpperCase()}\n\n${rules}\n\n` +
+    `📞 ${p.phone || ''} (${p.contact_name || ''})\n🌺 CHÚC QUÝ KHÁCH CÓ KỲ NGHỈ VUI VẺ`,
+    'Đã copy nội quy!');
+}
+
+load();
+</script>
+</body>
+</html>
