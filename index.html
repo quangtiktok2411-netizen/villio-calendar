@@ -44,6 +44,18 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#1a1a2e;mi
 .price-row .period{font-size:13px;color:#333;font-weight:700}
 .price-row .pdesc{font-size:11px;color:#aaa;margin-top:2px}
 .price-row .price{font-size:14px;font-weight:800;color:#1a3c2e;white-space:nowrap}
+.ptable-wrap{overflow-x:auto}
+.ptable{width:100%;border-collapse:collapse;font-size:13px}
+.ptable th{background:#f0fdf4;color:#1a3c2e;font-size:11px;font-weight:800;padding:10px 6px;text-align:center;border-bottom:2px solid #86efac;white-space:nowrap}
+.ptable th:first-child{text-align:left;padding-left:12px}
+.ptable td{padding:11px 6px;text-align:center;border-bottom:1px solid #f0f0f0;font-weight:800;color:#1a3c2e;white-space:nowrap}
+.ptable td.m{text-align:left;padding-left:12px;font-weight:700;color:#555;white-space:normal}
+.ptable td.hol{color:#dc2626}
+.ptable td.na{color:#bbb;font-weight:600;font-size:12px}
+.ptable tr:last-child td{border-bottom:none}
+.ptable .sub{display:block;font-size:10px;font-weight:600;color:#999;margin-top:2px}
+.pnote{font-size:11px;color:#888;padding:10px 12px;border-top:1px solid #f0f0f0;line-height:1.5}
+details.pdetail summary{font-size:12px;color:#888;cursor:pointer;padding:4px 4px 10px}
 .contact-card{background:linear-gradient(135deg,#1a3c2e,#2d6a4f);color:white;border-radius:14px;padding:16px;margin-bottom:14px;text-align:center}
 .copy-btn{display:block;width:100%;padding:13px;background:#4ade80;color:#1a3c2e;border:none;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px}
 .copy-btn:active{transform:scale(.97)}
@@ -368,22 +380,143 @@ async function loadPricing() {
       el.innerHTML = '<p style="text-align:center;color:#999;padding:20px">Chưa có bảng giá</p>';
       return;
     }
-    let h = '<div class="card"><div class="card-header" style="background:#1a3c2e">💰 Bảng giá</div>';
-    pricingData.forEach(p => {
-      h += `<div class="price-row">
-        <div>
-          <div class="period">${escapeHtml(p.label)}</div>
-          ${p.description ? `<div class="pdesc">${escapeHtml(p.description)}</div>` : ''}
-        </div>
-        <span class="price">${fmtMoney(p.price)}/đêm</span>
-      </div>`;
-    });
-    h += '</div>';
-    el.innerHTML = h;
+    // Chưa dòng nào khai tháng/thứ -> bảng trống, mở sẵn danh sách chi tiết
+    const table = renderPriceTable();
+    el.innerHTML = table + renderPriceDetail(!table);
   } catch (e) {
     el.innerHTML = `<p class="err">Lỗi tải bảng giá: ${escapeHtml(e.message)}</p>`;
   }
 }
+
+// ─── Bảng giá dạng bảng (tháng × CN-T5 / T6 / T7 / Lễ) ─────
+// Tính từ đúng logic priceForDate (months/weekdays theo sort_order), không
+// đọc label -- chủ nhà đổi tên dòng giá tự do không ảnh hưởng bảng.
+const WEEKDAY_SET = [7, 1, 2, 3, 4]; // CN, T2..T5 (ISO)
+
+function recurringPrice(month, weekday) {
+  const m = pricingData.find(p => !p.start_date && matchesRecurring(p, month, weekday));
+  return m ? m.price : null;
+}
+
+// Giá 1 nhóm thứ trong tháng: cùng giá -> 1 số; lệch nhau -> khoảng min–max
+function cellFor(month, weekdays) {
+  const vals = weekdays.map(w => recurringPrice(month, w)).filter(v => v != null);
+  if (!vals.length) return null;
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  return { text: lo === hi ? fmtMoneyShort(lo) : fmtMoneyShort(lo) + '–' + fmtMoneyShort(hi) };
+}
+
+function fmtDM(iso) { const [, m, d] = iso.split('-'); return d + '/' + m; }
+
+// Nhóm các tháng liền nhau (bắt đầu từ tháng hiện tại, quay vòng 12 tháng)
+// có cùng giá thành 1 hàng, vd "T10 – T11". Tháng chưa có giá nào bị bỏ ra
+// khỏi bảng, gom vào ghi chú "liên hệ" bên dưới.
+function monthRow(month) {
+  const row = { wd: cellFor(month, WEEKDAY_SET), fri: cellFor(month, [5]), sat: cellFor(month, [6]) };
+  row.sig = [row.wd, row.fri, row.sat].map(c => c ? c.text : '-').join('|');
+  return row;
+}
+
+function buildPriceGroups() {
+  // Lùi về tháng đầu mùa đang chạy để mùa hiện tại không bị cắt đôi
+  // (vd đang T10, mùa T9-T10 -> bắt đầu từ T9)
+  let start = new Date().getMonth() + 1;
+  for (let i = 0; i < 11; i++) {
+    const prev = start === 1 ? 12 : start - 1;
+    if (monthRow(prev).sig !== monthRow(start).sig) break;
+    start = prev;
+  }
+  const groups = [], missing = [];
+  for (let i = 0; i < 12; i++) {
+    const month = ((start - 1 + i) % 12) + 1;
+    const { sig, ...row } = monthRow(month);
+    if (!row.wd && !row.fri && !row.sat) { missing.push(month); continue; }
+    const last = groups[groups.length - 1];
+    const prevMonth = last ? last.months[last.months.length - 1] : null;
+    if (last && last.sig === sig && (prevMonth % 12) + 1 === month) last.months.push(month);
+    else groups.push({ sig, months: [month], ...row });
+  }
+  return { groups, missing };
+}
+
+function monthRangeLabel(months) {
+  if (months.length === 1) return 'Tháng ' + months[0];
+  return 'T' + months[0] + ' – T' + months[months.length - 1];
+}
+
+// Giá lễ: (1) các đợt lễ khai ngày cụ thể còn hiệu lực -> gắn vào hàng chứa
+// tháng bắt đầu; (2) dòng giá chung tên có "Lễ"/"Tết" chưa khai ngày/tháng/thứ
+// -> dùng làm giá lễ mặc định cho mọi hàng.
+function holidayInfo() {
+  const now = new Date();
+  const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0');
+  const dated = pricingData.filter(p => p.start_date && p.end_date && p.end_date >= today);
+  const generic = pricingData.find(p => !p.start_date &&
+    !(Array.isArray(p.months) && p.months.length) &&
+    !(Array.isArray(p.weekdays) && p.weekdays.length) &&
+    /lễ|tết/i.test(p.label || ''));
+  return { dated, generic };
+}
+
+function holidayMonth(h) { return Number(h.start_date.split('-')[1]); }
+
+function renderPriceTable() {
+  const { groups, missing } = buildPriceGroups();
+  const { dated, generic } = holidayInfo();
+  if (!groups.length && !dated.length && !generic) return '';
+
+  const td = c => c ? `<td>${c.text}</td>` : '<td class="na">Liên hệ</td>';
+  const holCell = h => `${fmtMoneyShort(h.price)}<span class="sub">${fmtDM(h.start_date)}–${fmtDM(h.end_date)}</span>`;
+  let rows = '';
+  groups.forEach(g => {
+    const hs = dated.filter(h => g.months.includes(holidayMonth(h)));
+    let hol;
+    if (hs.length) {
+      hol = '<td class="hol">' + hs.map(holCell).join('') +
+        (generic ? `<span class="sub">lễ khác ${fmtMoneyShort(generic.price)}</span>` : '') + '</td>';
+    }
+    else if (generic) hol = `<td class="hol">${fmtMoneyShort(generic.price)}</td>`;
+    else hol = '<td class="na">Liên hệ</td>';
+    rows += `<tr><td class="m">${monthRangeLabel(g.months)}</td>${td(g.wd)}${td(g.fri)}${td(g.sat)}${hol}</tr>`;
+  });
+
+  // Đợt lễ rơi vào tháng chưa có giá thường -> vẫn hiện thành hàng riêng
+  dated.filter(h => !groups.some(g => g.months.includes(holidayMonth(h)))).forEach(h => {
+    rows += `<tr><td class="m">${escapeHtml(h.label)}</td><td class="na">–</td><td class="na">–</td>` +
+      `<td class="na">–</td><td class="hol">${holCell(h)}</td></tr>`;
+  });
+
+  const notes = ['Giá tính theo đêm · tr = triệu đồng.'];
+  if (missing.length && groups.length) {
+    notes.push('Các tháng ' + missing.map(m => 'T' + m).join(', ') + ': liên hệ để nhận giá.');
+  }
+  if (generic && !dated.length) notes.push('Giá Lễ/Tết áp dụng các dịp lễ lớn — liên hệ để xác nhận ngày.');
+
+  return `<div class="card"><div class="card-header" style="background:#1a3c2e">💰 Bảng giá / đêm</div>
+    <div class="ptable-wrap"><table class="ptable">
+      <thead><tr><th>Tháng</th><th>CN – T5</th><th>Thứ 6</th><th>Thứ 7</th><th>Lễ / Tết</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="pnote">${notes.join('<br>')}</div>
+  </div>`;
+}
+
+// Danh sách chi tiết từng dòng giá (kiểu cũ) -- thu gọn mặc định
+function renderPriceDetail(open) {
+  let h = '<details class="pdetail"' + (open ? ' open' : '') + '><summary>Xem chi tiết từng dòng giá ▾</summary><div class="card">';
+  pricingData.forEach(p => {
+    h += `<div class="price-row">
+      <div>
+        <div class="period">${escapeHtml(p.label)}</div>
+        ${p.description ? `<div class="pdesc">${escapeHtml(p.description)}</div>` : ''}
+      </div>
+      <span class="price">${fmtMoney(p.price)}/đêm</span>
+    </div>`;
+  });
+  return h + '</div></details>';
+}
+
 
 // ─── External bookings (Airbnb/Agoda...) ───────────────────
 async function loadExternalBookings() {
@@ -545,9 +678,19 @@ function doCopy(txt, msg) {
 function copyPrice() {
   const name = propInfo?.name || 'Villio';
   const phone = propInfo?.phone || '';
-  const priceText = pricingData.length
-    ? pricingData.map(p => `• ${p.label}: ${fmtMoney(p.price)}/đêm`).join('\n')
-    : 'Liên hệ để biết giá';
+  const { groups, missing } = buildPriceGroups();
+  const { dated, generic } = holidayInfo();
+  const c = x => x ? x.text : 'liên hệ';
+  const lines = groups.map(g =>
+    `📅 ${monthRangeLabel(g.months)}\n   • CN – Thứ 5: ${c(g.wd)}\n   • Thứ 6: ${c(g.fri)}\n   • Thứ 7: ${c(g.sat)}`);
+  dated.forEach(h => lines.push(`🎉 ${h.label} (${fmtDM(h.start_date)}–${fmtDM(h.end_date)}): ${fmtMoneyShort(h.price)}`));
+  if (generic) lines.push(`🎉 ${dated.length ? 'Các dịp lễ khác' : 'Lễ / Tết'}: ${fmtMoneyShort(generic.price)}`);
+  if (missing.length && groups.length) lines.push('Các tháng khác: liên hệ');
+  const priceText = lines.length
+    ? lines.join('\n\n') + '\n\n(Giá / đêm)'
+    : (pricingData.length
+        ? pricingData.map(p => `• ${p.label}: ${fmtMoney(p.price)}/đêm`).join('\n')
+        : 'Liên hệ để biết giá');
   doCopy(`💰 BẢNG GIÁ ${name.toUpperCase()}\n\n${priceText}\n\n📞 Đặt phòng: ${phone}`,
          'Đã copy bảng giá!');
 }
