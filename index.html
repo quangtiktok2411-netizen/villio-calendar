@@ -21,10 +21,16 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#1a1a2e;mi
 .dow-row,.days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .dow-row{margin-bottom:6px}
 .dow{text-align:center;font-size:11px;font-weight:700;color:#999;padding:4px 0}
-.day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:default;line-height:1.1;gap:1px}
+.day{position:relative;aspect-ratio:4/5;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:default;line-height:1.1;gap:1px}
+.min-note{margin-top:10px;font-size:12px;color:#7c4a03;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 12px;line-height:1.5}
 .day.today{box-shadow:0 0 0 2px #1a3c2e}
 .day.free{background:#f0fdf4}
-.day .dprice{font-size:8px;font-weight:700;color:#16a34a;opacity:.9}
+.day .lunar{font-size:9px;font-weight:500;color:#8a9099}
+.day .lunar.big{color:#dc2626;font-weight:700}
+.day .star{position:absolute;top:1px;right:2px;font-size:9px;line-height:1;color:#f59e0b}
+.hol-note{margin-top:12px;font-size:12px;color:#555;text-align:center;line-height:1.6}
+.hol-note i{font-style:normal;color:#f59e0b}
+.day .dprice{font-size:10px;font-weight:700;color:#16a34a;opacity:.9}
 .legend{display:flex;gap:10px;margin-top:12px;font-size:11px;color:#666;justify-content:center;flex-wrap:wrap}
 .leg{display:flex;align-items:center;gap:4px}
 .ldot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
@@ -152,6 +158,7 @@ details.pdetail summary{font-size:12px;color:#888;cursor:pointer;padding:4px 4px
   </div>
 </div>
 
+<script src="lunar.js"></script>
 <script>
 // Villio — trang lịch trống/bận công khai cho sale/môi giới, dùng chung cho
 // MỌI villa/homestay trên nền tảng (?p=<property_id>). Không đăng nhập, gọi
@@ -168,6 +175,7 @@ const propId  = params.get('p');
 let bookings          = [];
 let propInfo          = null;
 let pricingData       = [];
+let listedPricing     = [];
 let externalBookings  = [];
 let blockedDates      = new Set();
 let calMonth = new Date().getMonth();
@@ -207,8 +215,7 @@ function fmtMoneyShort(n) {
   n = Number(n);
   if (!n) return '';
   if (n >= 1000000) {
-    const tr = n / 1000000;
-    return (Number.isInteger(tr) ? tr : tr.toFixed(1)) + 'tr';
+    return (n / 1000000).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'tr'; // 1,85tr như trong app
   }
   if (n >= 1000) return Math.round(n / 1000) + 'k';
   return String(n);
@@ -232,13 +239,52 @@ function matchesRecurring(p, month, weekday) {
   return monthOk && weekdayOk;
 }
 
-function priceForDate(date) {
-  const iso = date.getFullYear() + '-' +
+function isoOf(date) {
+  return date.getFullYear() + '-' +
     String(date.getMonth() + 1).padStart(2, '0') + '-' +
     String(date.getDate()).padStart(2, '0');
+}
 
-  const holiday = pricingData.find(p =>
-    p.start_date && p.end_date && iso >= p.start_date && iso <= p.end_date);
+function datedRows(iso) {
+  return pricingData.filter(p => p.start_date && p.end_date && iso >= p.start_date && iso <= p.end_date);
+}
+
+// Số đêm tối thiểu khi nhận phòng ngày này (1 = không giới hạn)
+function minNightsForDate(date) {
+  const month = date.getMonth() + 1, weekday = isoWeekday(date);
+  const recurring = pricingData.find(p => !p.start_date && matchesRecurring(p, month, weekday));
+  const row = [...datedRows(isoOf(date)), recurring].find(p => p && p.min_nights > 0);
+  return row ? row.min_nights : 1;
+}
+
+// Dòng "Tối thiểu N đêm" dưới lịch: gom các ngày CÒN TRỐNG liền nhau cùng số đêm
+function minNightsNote(occ, blockedSet, dim) {
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const byN = {};
+  for (let d = 1; d <= dim; d++) {
+    const date = new Date(calYear, calMonth, d);
+    if (date < today || occ.has(d) || blockedSet.has(d)) continue;
+    const n = minNightsForDate(date);
+    if (n < 2) continue;
+    const runs = byN[n] = byN[n] || [], last = runs[runs.length - 1];
+    if (last && last[1] === d - 1) last[1] = d; else runs.push([d, d]);
+  }
+  const m = calMonth + 1;
+  return Object.keys(byN).map(n => `<div class="min-note">🌙 Nhận phòng ngày
+    ${byN[n].map(([a, b]) => a === b ? `${a}/${m}` : `${a}–${b}/${m}`).join(', ')}: ở tối thiểu <b>${n} đêm</b></div>`).join('');
+}
+
+function holidayNote() {
+  const m = calMonth + 1, list = VietLunar.inMonth(calYear, calMonth);
+  return list.length ? '<div class="hol-note">' + list.map(([n, a, b]) =>
+    `<div><i>★</i> ${n}: ${a === b ? '' : a + '–'}${b}/${m}</div>`).join('') + '</div>' : '';
+}
+
+function priceForDate(date) {
+  const iso = isoOf(date);
+
+  // Giá 0 = dòng này chỉ đổi số đêm tối thiểu, giá vẫn theo dòng dưới. Giữ khớp app: lib/services/price_book.dart
+  const holiday = datedRows(iso).find(p => p.price > 0);
   if (holiday) return holiday.price;
 
   const month = date.getMonth() + 1;
@@ -370,11 +416,14 @@ async function loadPricing() {
   const el = document.getElementById('priceContent');
   try {
     const prices = await api(
-      'pricing?select=label,description,price,sort_order,start_date,end_date,months,weekdays' +
+      'pricing?select=label,description,price,sort_order,start_date,end_date,months,weekdays,min_nights,tier_key' +
       '&property_id=eq.' + propId +
+      '&or=(end_date.is.null,end_date.gte.' + isoOf(new Date(Date.now() - 60 * 864e5)) + ')' +
       '&order=sort_order'
     );
     pricingData = prices || [];
+    // Giá đặt theo từng ngày trên lịch: xem ở tab Lịch, không liệt kê từng dòng ở tab Giá
+    listedPricing = pricingData.filter(p => p.tier_key !== 'lich');
 
     if (!pricingData.length) {
       el.innerHTML = '<p style="text-align:center;color:#999;padding:20px">Chưa có bảng giá</p>';
@@ -382,7 +431,9 @@ async function loadPricing() {
     }
     // Chưa dòng nào khai tháng/thứ -> bảng trống, mở sẵn danh sách chi tiết
     const table = renderPriceTable();
-    el.innerHTML = table + renderPriceDetail(!table);
+    const note = pricingData.length > listedPricing.length
+      ? '<div class="pnote">📅 Một số ngày có giá riêng, xem giá từng ngày ở tab Lịch.</div>' : '';
+    el.innerHTML = table + (listedPricing.length ? renderPriceDetail(!table) : '') + note;
   } catch (e) {
     el.innerHTML = `<p class="err">Lỗi tải bảng giá: ${escapeHtml(e.message)}</p>`;
   }
@@ -451,7 +502,7 @@ function holidayInfo() {
   const now = new Date();
   const today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' +
     String(now.getDate()).padStart(2, '0');
-  const dated = pricingData.filter(p => p.start_date && p.end_date && p.end_date >= today);
+  const dated = listedPricing.filter(p => p.start_date && p.end_date && p.end_date >= today);
   const generic = pricingData.find(p => !p.start_date &&
     !(Array.isArray(p.months) && p.months.length) &&
     !(Array.isArray(p.weekdays) && p.weekdays.length) &&
@@ -505,7 +556,7 @@ function renderPriceTable() {
 // Danh sách chi tiết từng dòng giá (kiểu cũ) -- thu gọn mặc định
 function renderPriceDetail(open) {
   let h = '<details class="pdetail"' + (open ? ' open' : '') + '><summary>Xem chi tiết từng dòng giá ▾</summary><div class="card">';
-  pricingData.forEach(p => {
+  listedPricing.forEach(p => {
     h += `<div class="price-row">
       <div>
         <div class="period">${escapeHtml(p.label)}</div>
@@ -604,24 +655,31 @@ function renderCal() {
     const entry = occ.get(day);
     const isBlocked = !entry && blockedSet.has(day);
     let style = '', cls = 'day';
-    let content = String(day);
+    const date = new Date(calYear, calMonth, day);
+    const l = VietLunar.of(date), big = l.day === 1 || l.day === 15;
+    const lunar = `<span class="lunar${big ? ' big' : ''}">${l.day === 1 ? '1/' + l.month : l.day === 15 ? 'Rằm' : l.day}</span>`;
+    let content = day + lunar;
     if (entry) {
       style = `background:${entry.bg};color:${entry.color};` +
               (entry.border ? `border:1px solid ${entry.border};` : '');
     } else if (isBlocked) {
       style = 'background:#e5e7eb;color:#9ca3af;';
-      content = `${day}<span style="font-size:8px">✕</span>`;
+      content += '<span style="font-size:9px">✕</span>';
     } else {
       cls += ' free';
-      const price = priceForDate(new Date(calYear, calMonth, day));
-      const priceLabel = price ? fmtMoneyShort(price) : 'Liên hệ';
-      content = `${day}<span class="dprice">${priceLabel}</span>`;
+      const price = priceForDate(date);
+      const past = date < new Date(td.getFullYear(), td.getMonth(), td.getDate()); // ngày đã qua: giá không còn ý nghĩa
+      const priceLabel = past ? '' : price ? fmtMoneyShort(price) : 'Liên hệ';
+      content += `<span class="dprice">${priceLabel}</span>`;
     }
+    if (VietLunar.holiday(date)) content += '<span class="star">★</span>';
     if (isT) cls += ' today';
     h += `<div class="${cls}" style="${style}">${content}</div>`;
   }
 
   h += `</div></div>
+    ${holidayNote()}
+    ${minNightsNote(occ, blockedSet, dim)}
     <div class="legend">
       <div class="leg"><div class="ldot" style="background:#fee2e2"></div>Trực tiếp</div>
       <div class="leg"><div class="ldot" style="background:#FF5A5F33;border:1px solid #FF5A5F"></div>Airbnb</div>
@@ -686,10 +744,12 @@ function copyPrice() {
   dated.forEach(h => lines.push(`🎉 ${h.label} (${fmtDM(h.start_date)}–${fmtDM(h.end_date)}): ${fmtMoneyShort(h.price)}`));
   if (generic) lines.push(`🎉 ${dated.length ? 'Các dịp lễ khác' : 'Lễ / Tết'}: ${fmtMoneyShort(generic.price)}`);
   if (missing.length && groups.length) lines.push('Các tháng khác: liên hệ');
+  if (pricingData.length > listedPricing.length)
+    lines.push('⚠️ Một số ngày có giá riêng, xem giá từng ngày trên lịch: ' + location.href);
   const priceText = lines.length
     ? lines.join('\n\n') + '\n\n(Giá / đêm)'
-    : (pricingData.length
-        ? pricingData.map(p => `• ${p.label}: ${fmtMoney(p.price)}/đêm`).join('\n')
+    : (listedPricing.length
+        ? listedPricing.map(p => `• ${p.label}: ${fmtMoney(p.price)}/đêm`).join('\n')
         : 'Liên hệ để biết giá');
   doCopy(`💰 BẢNG GIÁ ${name.toUpperCase()}\n\n${priceText}\n\n📞 Đặt phòng: ${phone}`,
          'Đã copy bảng giá!');
