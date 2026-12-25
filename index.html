@@ -10,6 +10,12 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#1a1a2e;mi
 .header{background:linear-gradient(135deg,#1a3c2e,#2d6a4f);color:white;padding:20px 16px;text-align:center}
 .header h1{font-size:22px;font-weight:800}
 .header .sub{font-size:13px;opacity:.8;margin-top:4px}
+.header{position:relative;overflow:hidden}
+.header.co-anh{min-height:220px;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 16px 18px}
+.header .anh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.header .anh+.man{position:absolute;inset:0;background:linear-gradient(rgba(10,25,20,.10),rgba(10,25,20,.30) 45%,rgba(10,25,20,.82))}
+.header.co-anh h1,.header.co-anh .sub{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.header.co-anh .sub{opacity:1}
 .tabs{display:flex;background:white;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .tab{flex:1;padding:12px 4px;border:none;background:none;font-size:11px;font-weight:600;color:#999;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s}
 .tab.active{color:#1a3c2e;border-bottom-color:#1a3c2e}
@@ -321,6 +327,21 @@ function escapeHtml(s) {
   }[c]));
 }
 
+// ─── Ảnh bìa: chỉ có khi chủ villa bật công tắc trong app; không có thì giữ nền xanh ───
+function loadCover() {
+  const img = new Image();
+  img.className = 'anh';
+  img.alt = '';
+  img.onload = () => {
+    const header = document.querySelector('.header');
+    const man = document.createElement('div');
+    man.className = 'man';
+    header.prepend(img, man);
+    header.classList.add('co-anh');
+  };
+  img.src = SUPABASE_URL + '/functions/v1/villa-cover?p=' + encodeURIComponent(propInfo.id);
+}
+
 // ─── Load tất cả dữ liệu ───────────────────────────────────
 async function load() {
   if (!propId) {
@@ -346,6 +367,8 @@ async function load() {
     document.getElementById('propSub').textContent =
       'Check-in: ' + (propInfo.checkin_time || '14:00') +
       ' • Check-out: ' + (propInfo.checkout_time || '11:30');
+
+    loadCover();
 
     // ── Info tab ──
     document.getElementById('contactPhone').textContent = propInfo.phone || 'Liên hệ chủ villa';
