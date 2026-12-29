@@ -553,7 +553,7 @@ function renderPrice() {
         `<div class="${i ? 'we' : ''}"><div class="k">${g.name}</div><div class="v">${big(g)}</div></div>`).join('')}</div>
     </div>
     ${rows ? `<div class="pspec"><h2>Ngày có giá riêng</h2>${rows}</div>` : ''}
-    ${messy ? '<p class="pline">Tháng này giá đổi theo từng ngày, bấm nút dưới để xem đúng ngày khách đi.</p>' : ''}
+    ${messy ? `<p class="pline">Tháng này giá đổi theo từng ngày${left.some(x => !x.price) ? ', có ngày chưa có giá (Liên hệ)' : ''}. Bấm nút dưới để xem đúng ngày khách đi.</p>` : ''}
     ${[...minLines, ...loose].map(l => `<p class="pline">${l}</p>`).join('')}
     <button class="pcal" onclick="openCalMonth(${y},${m})">Xem từng ngày trên lịch</button>`;
 }
@@ -568,20 +568,26 @@ function openCalMonth(y, m) {
 }
 
 // ─── External bookings (Airbnb/Agoda...) ───────────────────
-async function loadExternalBookings() {
-  if (!propId) return;
+// Bấm tháng nhanh hơn mạng: chỉ nhận kết quả của lần gọi MỚI NHẤT, lần cũ thì đợi theo lần mới.
+let extLoad = null, extFailed = false;
+function loadExternalBookings() {
+  const p = fetchExternal(calYear, calMonth).then(list => {
+    if (extLoad !== p) return extLoad;
+    extFailed = !list;
+    externalBookings = list || [];
+  });
+  return extLoad = p;
+}
+
+async function fetchExternal(year, month) {
   try {
-    const nextM = calMonth === 11 ? 0   : calMonth + 1;
-    const nextY = calMonth === 11 ? calYear + 1 : calYear;
-    const start = calYear + '-' + String(calMonth + 1).padStart(2,'0') + '-01';
-    const end   = nextY  + '-' + String(nextM   + 1).padStart(2,'0') + '-01';
-    externalBookings = await api(
+    return await api(
       'external_bookings?select=checkin_date,checkout_date,channel' +
       '&property_id=eq.' + propId +
-      '&checkin_date=lt.' + end +
-      '&checkout_date=gt.' + start
+      '&checkin_date=lt.' + isoOf(new Date(year, month + 1, 1)) +
+      '&checkout_date=gt.' + isoOf(new Date(year, month, 1))
     );
-  } catch (_) { externalBookings = []; }
+  } catch (_) { return null; }
 }
 
 // ─── Calendar ──────────────────────────────────────────────
@@ -676,6 +682,7 @@ function renderCal() {
   }
 
   h += `</div></div>
+    ${extFailed ? '<div class="min-note">Chưa tải được lịch Airbnb/Agoda, ngày trống có thể chưa đúng. Tải lại trang rồi hãy báo khách.</div>' : ''}
     ${holidayNote()}
     ${minNightsNote(occ, blockedSet, dim)}
     <div class="legend">
