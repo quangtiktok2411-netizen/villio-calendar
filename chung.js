@@ -3,13 +3,15 @@
 const SUPABASE_URL = 'https://xwzkzfmhbszlcpvbzbfj.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3emt6Zm1oYnN6bGNwdmJ6YmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTE0NjcsImV4cCI6MjEwNDc4NzQ2N30.0pux6OfUCU06Ip_C6xfBJj_miPNBr6lxrVJVTw6Z31A';
 
-async function api(path) {
-  const sep = path.includes('?') ? '&' : '?';
-  const r = await fetch(
-    SUPABASE_URL + '/rest/v1/' + path + sep + 'apikey=' + SUPABASE_KEY,
-    { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }
-  );
-  if (!r.ok) throw new Error('HTTP ' + r.status + ' — ' + path);
+// Máy chủ chỉ trả villa có ĐÚNG MÃ trong link, không cho liệt kê (hàm sale_villas, tối đa 60 villa mỗi lần).
+// Mỗi villa kèm bookings, external (Airbnb/Agoda) và prices đã xếp thứ tự. from / to: chỉ lấy khoảng ngày đó, to không tính.
+async function fetchVillas(ids, from = null, to = null) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/sale_villas', {
+    method: 'POST',
+    headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_ids: ids, p_from: from, p_to: to }),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
 

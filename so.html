@@ -81,13 +81,13 @@ h2{font-size:17px;font-weight:800;margin:14px 4px 8px}
 <div class="nen" id="nen" hidden><div class="bang" id="bang" role="dialog" aria-modal="true"></div></div>
 <div class="bao" id="bao" role="status" hidden></div>
 
-<script src="chung.js"></script>
+<script src="chung.js?v=2"></script>
 <script>
 // Sổ villa của sale: gom link lịch của NHIỀU chủ vào 1 trang, lọc căn trống theo ngày. Không đăng nhập;
 // sổ nằm trên máy sale (chung.js: Book). Chỉ đọc đúng các cột công khai mà index.html đang đọc.
 const $ = id => document.getElementById(id), esc = escapeHtml;
 const APP = 'https://villio.pages.dev';
-const MAX_NIGHTS = 14, CHUNK = 10; // 10 căn mỗi lượt hỏi: không chạm trần 1.000 dòng của máy chủ
+const MAX_NIGHTS = 14;
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 const add = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoOf(new Date(y, m - 1, d + n)); };
@@ -104,12 +104,6 @@ const stay = () => `${DOW[dateOf(day).getDay()]} ${dm(day)} → ${DOW[dateOf(add
 const list = (from, n) => Array.from({ length: n }, (_, i) => add(from, i));
 
 // ─── Tải ───────────────────────────────────────────────────
-async function rows(path) {
-  const r = await api(path);
-  if (r.length >= 1000) throw new Error('Quá nhiều dòng, có thể thiếu ngày kín'); // thiếu dòng = báo trống sai
-  return r;
-}
-
 async function load() {
   const my = ++seq, ids = book.v.map(x => x.id), from = week, to = add(week, 7 + MAX_NIGHTS);
   failed = false;
@@ -117,24 +111,15 @@ async function load() {
   loading = true;
   render();
   try {
-    const parts = [];
-    for (let i = 0; i < ids.length; i += CHUNK) parts.push(ids.slice(i, i + CHUNK).join(','));
-    const got = await Promise.all(parts.map(p => Promise.all([
-      rows(`properties?id=in.(${p})&select=id,name,phone,contact_name,blocked_dates`),
-      rows(`bookings?property_id=in.(${p})&checkin_date=lt.${to}&checkout_date=gt.${from}&select=property_id,checkin_date,checkout_date`),
-      rows(`external_bookings?property_id=in.(${p})&checkin_date=lt.${to}&checkout_date=gt.${from}&select=property_id,checkin_date,checkout_date`),
-      rows(`pricing?property_id=in.(${p})&or=(end_date.is.null,and(start_date.lt.${to},end_date.gte.${from}))&order=sort_order` +
-        '&select=property_id,price,sort_order,start_date,end_date,months,weekdays,min_nights'),
-    ])));
+    const got = await fetchVillas(ids, from, to);
     if (my !== seq) return;
     const m = new Map();
-    for (const [props] of got) for (const p of props) m.set(p.id, { ...p, busy: new Set(parseBlockedDates(p.blocked_dates).map(d => d.slice(0, 10))), prices: [] });
-    for (const [, own, ext, prices] of got) {
-      for (const b of [...own, ...ext]) {
-        const v = m.get(b.property_id), end = b.checkout_date.slice(0, 10);
-        for (let d = b.checkin_date.slice(0, 10) < from ? from : b.checkin_date.slice(0, 10); v && d < end && d < to; d = add(d, 1)) v.busy.add(d);
+    for (const p of got) {
+      const busy = new Set(parseBlockedDates(p.blocked_dates).map(d => d.slice(0, 10)));
+      for (const b of [...p.bookings, ...p.external]) {
+        for (let d = b.checkin_date < from ? from : b.checkin_date; d < b.checkout_date && d < to; d = add(d, 1)) busy.add(d);
       }
-      for (const p of prices) m.get(p.property_id)?.prices.push(p);
+      m.set(p.id, { ...p, busy });
     }
     data = m;
     loadedAt = Date.now();
@@ -406,7 +391,7 @@ async function addLink(old) {
   const ids = [...new Set((text.match(Book.UUID) || []).map(x => x.toLowerCase()))];
   if (!ids.length) return toast('Link chưa đúng. Copy nguyên link chủ villa gửi rồi dán lại.');
   let props;
-  try { props = await api(`properties?id=in.(${ids.slice(0, Book.MAX).join(',')})&select=id,name,phone`); }
+  try { props = await fetchVillas(ids.slice(0, Book.MAX), today(), today()); }
   catch (_) { return toast('Chưa kiểm được link. Kiểm tra mạng rồi thử lại.'); }
   if (!props.length) return toast('Không tìm thấy villa của link này, xin chủ link mới.');
   const r = Book.addVillas(props);

@@ -178,7 +178,7 @@ body.co-luu{padding-bottom:76px}
 <div class="luu" id="luu" hidden></div>
 
 <script src="lunar.js"></script>
-<script src="chung.js"></script>
+<script src="chung.js?v=2"></script>
 <script>
 // Villio — trang lịch trống/bận công khai cho sale/môi giới, dùng chung cho
 // MỌI villa/homestay trên nền tảng (?p=<property_id>). Không đăng nhập, gọi
@@ -277,6 +277,7 @@ function saveToBook() {
 
 // ─── Ảnh bìa: chỉ có khi chủ villa bật công tắc trong app; không có thì giữ nền xanh ───
 function loadCover() {
+  if (document.querySelector('.header.co-anh')) return;
   const img = new Image();
   img.className = 'anh';
   img.alt = '';
@@ -290,6 +291,49 @@ function loadCover() {
   img.src = SUPABASE_URL + '/functions/v1/villa-cover?p=' + encodeURIComponent(propInfo.id);
 }
 
+// ─── Lịch phải mới: trang để mở lâu mà vẽ số cũ là báo trống nhầm ───
+const STALE = 60000;
+let loadedAt = 0, seq = 0;
+function setData(v) {
+  propInfo = v;
+  bookings = v.bookings;
+  externalBookings = v.external;
+  pricingData = v.prices;
+  blockedDates = new Set(parseBlockedDates(v.blocked_dates));
+  loadedAt = Date.now();
+}
+function showLoadError(e) {
+    document.getElementById('cal-content').innerHTML =
+      `<div class="err">
+        <div style="font-size:48px">❌</div>
+        <p style="margin-top:12px">${escapeHtml(e.message)}</p>
+        <button onclick="load()" style="margin-top:12px;padding:10px 24px;
+          background:#1a3c2e;color:white;border:none;border-radius:20px;cursor:pointer">
+          🔄 Thử lại
+        </button>
+      </div>`;
+}
+async function refresh() {
+  const my = ++seq;
+  document.getElementById('cal-content').innerHTML = '<div class="loader"><span class="spin">🌀</span>Đang tải lịch mới nhất...</div>';
+  try {
+    const [v] = await fetchVillas([propId]);
+    if (my !== seq) return;
+    if (!v) throw new Error('Không tìm thấy villa này');
+    setData(v);
+    showPrices();
+    renderCal();
+  } catch (e) {
+    if (my === seq) showLoadError(e);
+  }
+}
+const showCal = () => Date.now() - loadedAt > STALE ? refresh() : renderCal();
+// loadedAt = 0: trang chưa tải xong lần đầu, để load() lo.
+const wake = () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > STALE) refresh(); };
+document.addEventListener('visibilitychange', wake);
+window.addEventListener('pageshow', e => { if (e.persisted) wake(); });
+setInterval(() => { if (Date.now() - loadedAt > 3 * STALE) wake(); }, 30000);
+
 // ─── Load tất cả dữ liệu ───────────────────────────────────
 async function load() {
   if (!propId) {
@@ -298,16 +342,9 @@ async function load() {
     return;
   }
   try {
-    const [props, bks] = await Promise.all([
-      api('properties?id=eq.' + propId +
-          '&select=id,name,address,phone,contact_name,checkin_time,checkout_time,rules,amenities,distances,extra_services,blocked_dates'),
-      api('bookings?property_id=eq.' + propId +
-          '&select=checkin_date,checkout_date&order=checkin_date')
-    ]);
-
+    const props = await fetchVillas([propId]);
     if (!props.length) throw new Error('Không tìm thấy villa này');
-    propInfo = props[0];
-    bookings = bks;
+    setData(props[0]);
 
     // ── Header ──
     const icon = /villa/i.test(propInfo.name || '') ? '☘️' : '🏡';
@@ -364,44 +401,19 @@ async function load() {
       document.getElementById('rulesContent').textContent = 'Chưa có nội quy';
     }
 
-    blockedDates = new Set(parseBlockedDates(propInfo.blocked_dates));
-
-    await Promise.all([loadPricing(), loadExternalBookings()]);
+    showPrices();
     renderCal();
 
   } catch (e) {
     console.error(e);
-    document.getElementById('cal-content').innerHTML =
-      `<div class="err">
-        <div style="font-size:48px">❌</div>
-        <p style="margin-top:12px">${escapeHtml(e.message)}</p>
-        <button onclick="load()" style="margin-top:12px;padding:10px 24px;
-          background:#1a3c2e;color:white;border:none;border-radius:20px;cursor:pointer">
-          🔄 Thử lại
-        </button>
-      </div>`;
+    showLoadError(e);
   }
 }
 
 // ─── Bảng giá ──────────────────────────────────────────────
-async function loadPricing() {
-  const el = document.getElementById('priceContent');
-  try {
-    const prices = await api(
-      'pricing?select=label,description,price,sort_order,start_date,end_date,months,weekdays,min_nights,tier_key' +
-      '&property_id=eq.' + propId +
-      '&or=(end_date.is.null,end_date.gte.' + isoOf(new Date(Date.now() - 60 * 864e5)) + ')' +
-      '&order=sort_order'
-    );
-    pricingData = prices || [];
-    if (!pricingData.length) {
-      el.innerHTML = '<p style="text-align:center;color:#666;padding:20px">Chưa có bảng giá</p>';
-      return;
-    }
-    renderPrice();
-  } catch (e) {
-    el.innerHTML = `<p class="err">Lỗi tải bảng giá: ${escapeHtml(e.message)}</p>`;
-  }
+function showPrices() {
+  if (pricingData.length) return renderPrice();
+  document.getElementById('priceContent').innerHTML = '<p style="text-align:center;color:#666;padding:20px">Chưa có bảng giá</p>';
 }
 
 // ─── Tab Giá: chọn tháng → giá CN–T5, T6–T7 + các ngày giá riêng ─────
@@ -509,30 +521,7 @@ function openCalMonth(y, m) {
   calYear = y; calMonth = m;
   showTab('cal');
   window.scrollTo(0, 0);
-  loadExternalBookings().then(() => renderCal());
-}
-
-// ─── External bookings (Airbnb/Agoda...) ───────────────────
-// Bấm tháng nhanh hơn mạng: chỉ nhận kết quả của lần gọi MỚI NHẤT, lần cũ thì đợi theo lần mới.
-let extLoad = null, extFailed = false;
-function loadExternalBookings() {
-  const p = fetchExternal(calYear, calMonth).then(list => {
-    if (extLoad !== p) return extLoad;
-    extFailed = !list;
-    externalBookings = list || [];
-  });
-  return extLoad = p;
-}
-
-async function fetchExternal(year, month) {
-  try {
-    return await api(
-      'external_bookings?select=checkin_date,checkout_date,channel' +
-      '&property_id=eq.' + propId +
-      '&checkin_date=lt.' + isoOf(new Date(year, month + 1, 1)) +
-      '&checkout_date=gt.' + isoOf(new Date(year, month, 1))
-    );
-  } catch (_) { return null; }
+  showCal();
 }
 
 // ─── Calendar ──────────────────────────────────────────────
@@ -627,7 +616,6 @@ function renderCal() {
   }
 
   h += `</div></div>
-    ${extFailed ? '<div class="min-note">Chưa tải được lịch Airbnb/Agoda, ngày trống có thể chưa đúng. Tải lại trang rồi hãy báo khách.</div>' : ''}
     ${holidayNote()}
     ${minNightsNote(occ, blockedSet, dim)}
     <div class="legend">
@@ -663,11 +651,11 @@ function renderCal() {
 
 function prevM() {
   calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
-  loadExternalBookings().then(() => renderCal());
+  showCal();
 }
 function nextM() {
   calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
-  loadExternalBookings().then(() => renderCal());
+  showCal();
 }
 
 // ─── Copy buttons ──────────────────────────────────────────
