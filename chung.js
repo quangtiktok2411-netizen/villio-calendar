@@ -1,4 +1,4 @@
-// Dùng chung cho index.html (lịch 1 villa) và so.html (sổ villa của sale): đọc máy chủ, tính giá, cất sổ.
+// Dùng chung cho index.html (lịch 1 villa) và so.html (nhiều villa): đọc máy chủ, tính giá, cất danh sách villa.
 // Giá phải ra GIỐNG NHAU ở 2 trang và giống app: lib/services/price_book.dart
 const SUPABASE_URL = 'https://xwzkzfmhbszlcpvbzbfj.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh3emt6Zm1oYnN6bGNwdmJ6YmZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTE0NjcsImV4cCI6MjEwNDc4NzQ2N30.0pux6OfUCU06Ip_C6xfBJj_miPNBr6lxrVJVTw6Z31A';
@@ -43,6 +43,21 @@ function isoOf(date) {
     String(date.getDate()).padStart(2, '0');
 }
 
+// ─── Ngày dạng '2027-01-31', dùng chung 2 trang ────────────
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const MAX_NIGHTS = 14;
+const dateOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (iso, n) => { const d = dateOf(iso); return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+const dm = iso => { const d = dateOf(iso); return d.getDate() + '/' + (d.getMonth() + 1); };
+const today = () => isoOf(new Date());
+const stayText = (day, n) => `${DOW[dateOf(day).getDay()]} ${dm(day)} → ${DOW[dateOf(add(day, n)).getDay()]} ${dm(add(day, n))} (${n} đêm)`;
+// 12 nút chọn tháng, từ tháng này. Bấm gọi pickMonth(năm, tháng 0–11) của trang.
+function monthChips(year, month) {
+  const t = new Date();
+  return '<div class="thang">' + Array.from({ length: 12 }, (_, i) => new Date(t.getFullYear(), t.getMonth() + i, 1)).map(d =>
+    `<button aria-pressed="${d.getFullYear() === year && d.getMonth() === month}" onclick="pickMonth(${d.getFullYear()},${d.getMonth()})">${d.getFullYear() === t.getFullYear() ? 'Tháng ' + (d.getMonth() + 1) : (d.getMonth() + 1) + '/' + d.getFullYear()}</button>`).join('') + '</div>';
+}
+
 function parseBlockedDates(raw) {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw.map(String);
@@ -83,34 +98,25 @@ function priceOn(rows, date) {
   return match && match.price > 0 ? match.price : null;
 }
 
-// ─── Sổ villa của sale ─────────────────────────────────────
-// Nằm trên máy của sale, KHÔNG gửi lên máy chủ Villio. v = villa có link Villio, m = villa ghi tay (chủ chưa dùng Villio).
+// ─── Villa sale đã lưu ─────────────────────────────────────
+// Nằm trên máy của sale, KHÔNG gửi lên máy chủ Villio. Chỉ có mã + tên villa có link Villio.
 const Book = {
   KEY: 'villio_so_sale',
   MAX: 60,
   UUID: /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
 
-  // Chỉ nhận đúng khuôn: sổ có thể tới từ link người khác gửi.
+  // Chỉ nhận đúng khuôn: danh sách có thể tới từ link người khác gửi.
   clean(raw) {
-    const s = (x, n) => String(x ?? '').trim().slice(0, n), seen = new Set(), out = { v: [], m: [] };
+    const seen = new Set(), v = [];
     for (const x of Array.isArray(raw?.v) ? raw.v : []) {
       const id = String(x?.id ?? '').toLowerCase();
       if (id.length !== 36 || !id.match(Book.UUID) || seen.has(id)) continue;
       seen.add(id);
-      out.v.push({ id, name: s(x.name, 80) });
+      v.push({ id, name: String(x.name ?? '').trim().slice(0, 80) });
     }
-    for (const x of Array.isArray(raw?.m) ? raw.m : []) {
-      const o = { name: s(x?.name, 80), owner: s(x?.owner, 60), phone: s(x?.phone, 20), asked: !!x?.asked };
-      if (!o.name || seen.has(Book.same(o))) continue;
-      seen.add(Book.same(o));
-      out.m.push(o);
-    }
-    out.v = out.v.slice(0, Book.MAX);
-    out.m = out.m.slice(0, Book.MAX);
-    return out;
+    return { v: v.slice(0, Book.MAX) };
   },
   digits: p => String(p ?? '').replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0'),
-  same: o => String(o.name ?? '').trim().toLowerCase() + '|' + Book.digits(o.phone),
 
   load() {
     try { return Book.clean(JSON.parse(localStorage.getItem(Book.KEY))); } catch (_) { return Book.clean(null); }
@@ -119,26 +125,16 @@ const Book = {
   save(b) {
     try { localStorage.setItem(Book.KEY, JSON.stringify(b)); return true; } catch (_) { return false; }
   },
-  // Thêm villa có link; villa ghi tay trùng tên + số điện thoại thì thay luôn. props: [{id, name, phone}]
-  addVillas(props) {
-    const b = Book.load(), had = new Set(b.v.map(x => x.id)), now = new Set(props.map(Book.same));
-    const fresh = props.filter(p => !had.has(String(p.id).toLowerCase()));
-    if (b.v.length + fresh.length > Book.MAX) return { ok: false, full: true, added: 0 };
-    b.v.push(...fresh.map(p => ({ id: p.id, name: p.name })));
-    b.m = b.m.filter(m => !now.has(Book.same(m)));
-    return { ok: Book.save(Book.clean(b)), added: fresh.length };
+  // props: [{id, name}]. dropped = đã đủ MAX căn, không thêm được
+  merge(props) {
+    const b = Book.load(), had = new Set(b.v.map(x => x.id));
+    const fresh = Book.clean({ v: props }).v.filter(x => !had.has(x.id));
+    const all = Book.clean({ v: [...b.v, ...fresh] }), added = all.v.length - b.v.length;
+    return { ok: Book.save(all), all, added, dropped: fresh.length - added };
   },
-  merge(other) {
-    const b = Book.load(), n = b.v.length + b.m.length;
-    const ids = new Set(b.v.map(x => x.id)), keys = new Set(b.m.map(Book.same));
-    const want = other.v.filter(x => !ids.has(x.id)).length + other.m.filter(x => !keys.has(Book.same(x))).length;
-    const all = Book.clean({ v: [...b.v, ...other.v], m: [...b.m, ...other.m] }), added = all.v.length + all.m.length - n;
-    return { ok: Book.save(all), added, dropped: want - added }; // dropped = sổ đầy, không thêm được
-  },
-  // Link sổ: để sau dấu # nên trình duyệt không gửi phần này lên máy chủ nào.
+  // Link nhiều villa: để sau dấu # nên trình duyệt không gửi phần này lên máy chủ nào. Chỉ có mã, app cũng tạo đúng khuôn này.
   toHash(b) {
-    const bytes = new TextEncoder().encode(JSON.stringify(b));
-    return btoa(Array.from(bytes, x => String.fromCharCode(x)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(JSON.stringify({ v: b.v.map(x => ({ id: x.id })) })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   },
   fromHash(h) {
     try {

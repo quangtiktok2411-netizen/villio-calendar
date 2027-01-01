@@ -5,44 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Sổ villa của tôi | Villio</title>
+<title>Lịch villa | Villio</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#16241d;min-height:100vh;padding-bottom:96px}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f0;color:#16241d;min-height:100vh;padding-bottom:160px}
 button,input,textarea{font-family:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 .dau{background:linear-gradient(135deg,#1a3c2e,#2d6a4f);color:#fff}
 .dau>div{max-width:520px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:21px;font-weight:800}
 .dau p{font-size:14px;opacity:.9;margin-top:2px}
-.them{border:none;background:#fff;color:#1a3c2e;border-radius:12px;min-height:44px;padding:0 14px;font-weight:800;white-space:nowrap}
+.mot{border:none;background:#fff;color:#1a3c2e;border-radius:12px;min-height:44px;padding:0 14px;font-weight:800;white-space:nowrap}
+.mot[hidden]{display:none}
 main{max-width:520px;margin:0 auto;padding:14px}
-.tuan{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;color:#1a3c2e}
-.tuan button{width:44px;height:44px;border:none;border-radius:50%;background:#fff;font-size:22px;color:#1a3c2e}
-.tuan button:disabled{opacity:.35}
-.tuan label{position:relative;padding:10px 14px;border-radius:12px;background:#fff;overflow:hidden}
-.tuan input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-.ngay{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.o{border:none;background:#fff;border-radius:12px;padding:8px 0 7px;text-align:center}
-.o .t{font-size:13px;color:#55625a}.o .t.do{color:#c2410c}
-.o .s{font-size:19px;font-weight:800;line-height:1.25}
-.o .c{font-size:12px;font-weight:700;color:#15803d;min-height:16px}
+.dieu{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dieu button{min-width:44px;height:44px;border:none;border-radius:22px;background:#fff;font-size:22px;color:#1a3c2e}
+.dieu button:disabled{opacity:.35}
+.dieu .ten{font-size:18px;font-weight:800;padding:0 18px}
+.thang{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+.thang button{min-height:44px;border:none;border-radius:12px;background:#fff;font-size:15px;font-weight:700;color:#1a3c2e}
+.thang button[aria-pressed=true]{background:#1a3c2e;color:#fff}
+.ngay{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.thu{font-size:13px;color:#55625a;text-align:center;padding-bottom:2px}
+.o{border:none;background:#fff;border-radius:10px;height:48px;padding:0;text-align:center}
+.o .s{font-size:17px;font-weight:800;line-height:1.2}
+.o .c{font-size:12px;font-weight:700;color:#15803d;min-height:15px}
 .o .c.het{color:#6b7770}
+.o:disabled{background:none}.o:disabled .s{color:#9aa69f;font-weight:400}
+.o.nay{box-shadow:inset 0 0 0 1.5px #1a3c2e}
 .o.giua{background:#cfe3d7}
-.o.on{background:#1a3c2e;color:#fff}.o.on .t,.o.on .c{color:#d6f5e0}
+.o.on{background:#1a3c2e;color:#fff}.o.on .c{color:#d6f5e0}
 .dem{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:8px 14px;margin:10px 0}
 .nut{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700}
 .nut button{width:44px;height:44px;border-radius:50%;border:1.5px solid #1a3c2e;background:none;color:#1a3c2e;font-size:22px}
 .nut button:disabled{opacity:.3}
 h2{font-size:17px;font-weight:800;margin:14px 4px 8px}
 .can{width:100%;border:none;text-align:left;background:#fff;border-radius:14px;padding:11px 14px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.can{color:inherit;text-decoration:none}
 .can .n{font-size:17px;font-weight:700;overflow-wrap:anywhere}
 .can .p{font-size:14px;color:#55625a;margin-top:1px;overflow-wrap:anywhere}
 .can .g{font-size:20px;font-weight:800;color:#1a3c2e;white-space:nowrap}
 .can .g.lh{font-size:16px}
-.can.hoi{background:#fff8e6;border:1.5px dashed #d9a441}
-.can.hoi .g{font-size:15px;background:#005ae0;color:#fff;border-radius:10px;padding:9px 12px}
 .can.mo .n,.can.mo .g{color:#55625a}
+.kin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 4px 4px;font-size:15px;font-weight:700;color:#55625a}
+.kin button{border:none;background:#e1e8e3;color:#45524a;border-radius:10px;min-height:44px;padding:0 12px;font-size:15px}
+.dong{display:flex;justify-content:center;flex-wrap:wrap;gap:0 18px;margin-top:6px}
+.dong button{border:none;background:none;min-height:44px;color:#1a3c2e;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.dong .xoa{color:#b3261e}
 .phu{font-size:14px;color:#55625a;line-height:1.5;padding:4px}
 .loi{background:#fdecea;color:#8c1d18;border-radius:14px;padding:14px;line-height:1.5;margin:10px 0}
 .nho{border:1.5px solid #1a3c2e;background:none;color:#1a3c2e;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;width:100%;margin-top:8px}
@@ -58,20 +67,17 @@ h2{font-size:17px;font-weight:800;margin:14px 4px 8px}
 .bang .tren{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
 .bang .tren h2{font-size:20px;margin:6px 0 0;overflow-wrap:anywhere}
 .x{border:none;background:#dde6df;width:44px;height:44px;border-radius:50%;font-size:18px;flex-shrink:0}
-.bang label{display:block;font-size:14px;font-weight:700;margin-top:10px}
-.bang input[type=text],.bang input[type=tel],.bang textarea{width:100%;border:1.5px solid #93a399;border-radius:12px;padding:12px;margin-top:5px;background:#fff}
+.bang input,.bang textarea{width:100%;border:1.5px solid #93a399;border-radius:12px;padding:12px;margin-top:5px;background:#fff}
+.bang textarea{width:100%;border:1.5px solid #93a399;border-radius:12px;padding:12px;margin-top:5px;background:#fff}
 .bang textarea{resize:none;line-height:1.45}
 .bang .chinh,.bang .nho{margin-top:10px}
-.tick{display:flex!important;align-items:center;gap:10px;min-height:44px;font-weight:400!important;font-size:15px!important}
-.tick input{width:22px;height:22px}
-.xoa{border:none;background:none;color:#b3261e;font-weight:700;min-height:44px;width:100%;margin-top:8px}
 .bao{position:fixed;left:16px;right:16px;bottom:88px;margin:0 auto;max-width:420px;background:#16241d;color:#fff;border-radius:14px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px;z-index:40;line-height:1.4}
 .bao[hidden]{display:none}
 .bao button{border:none;background:none;color:#4ade80;font-weight:800;min-height:32px;white-space:nowrap}
 </style>
 </head>
 <body>
-<div class="dau"><div><div><h1>Sổ villa của tôi</h1><p id="dem"></p></div><button class="them" onclick="openAdd()">+ Thêm villa</button></div></div>
+<div class="dau"><div><div><h1>Lịch villa</h1><p id="dem"></p></div><button class="mot" id="mot" onclick="openPick()" hidden>Xem 1 villa ▾</button></div></div>
 <main>
   <div id="lich"></div>
   <div id="kq" aria-live="polite"></div>
@@ -81,33 +87,28 @@ h2{font-size:17px;font-weight:800;margin:14px 4px 8px}
 <div class="nen" id="nen" hidden><div class="bang" id="bang" role="dialog" aria-modal="true"></div></div>
 <div class="bao" id="bao" role="status" hidden></div>
 
-<script src="chung.js?v=2"></script>
+<script src="chung.js?v=3"></script>
 <script>
-// Sổ villa của sale: gom link lịch của NHIỀU chủ vào 1 trang, lọc căn trống theo ngày. Không đăng nhập;
-// sổ nằm trên máy sale (chung.js: Book). Chỉ đọc đúng các cột công khai mà index.html đang đọc.
+// Lịch nhiều villa cho sale: mở từ link chủ gửi, gom được villa của NHIỀU chủ, chọn ngày là thấy căn trống. Không đăng nhập;
+// danh sách villa nằm trên máy sale (chung.js: Book).
 const $ = id => document.getElementById(id), esc = escapeHtml;
 const APP = 'https://villio.pages.dev';
-const MAX_NIGHTS = 14;
-const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const monthOf = iso => iso.slice(0, 8) + '01';
+const nextMonth = (iso, n) => { const d = dateOf(iso); return isoOf(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
 
-const add = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoOf(new Date(y, m - 1, d + n)); };
-const dateOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-const dm = iso => { const d = dateOf(iso); return d.getDate() + '/' + (d.getMonth() + 1); };
-const today = () => isoOf(new Date());
-
-let tam = null; // máy không cho lưu: sổ tạm chỉ sống trong trang này
+let tam = null; // máy không cho lưu: danh sách tạm chỉ sống trong trang này
 const readBook = () => tam || Book.load();
-let book = Book.load(), week = today(), day = today(), nights = 1;
+let book = Book.load(), day = today(), month = monthOf(day), nights = 1, pickingMonth = false;
 let data = null, failed = false, loading = false, seq = 0, loadedAt = 0, undo = null, sheetDone = null;
-let openId = null, cur = null; // villa / villa ghi tay đang mở trong bảng trượt
+let openId = null; // villa đang mở trong bảng trượt
 const STALE = 3 * 60000;
 
-const stay = () => `${DOW[dateOf(day).getDay()]} ${dm(day)} → ${DOW[dateOf(add(day, nights)).getDay()]} ${dm(add(day, nights))} (${nights} đêm)`;
+const stay = () => stayText(day, nights);
 const list = (from, n) => Array.from({ length: n }, (_, i) => add(from, i));
 
 // ─── Tải ───────────────────────────────────────────────────
 async function load() {
-  const my = ++seq, ids = book.v.map(x => x.id), from = week, to = add(week, 7 + MAX_NIGHTS);
+  const my = ++seq, ids = book.v.map(x => x.id), from = month < today() ? today() : month, to = add(nextMonth(month, 1), MAX_NIGHTS);
   failed = false;
   if (!ids.length) { data = new Map(); loading = false; return render(); }
   loading = true;
@@ -139,13 +140,8 @@ async function load() {
   }
   loading = false;
   render();
-  // Bảng villa đang mở: theo lịch vừa tải, giữ tin nhắn đang sửa.
-  if (openId) {
-    const id = openId, typed = $('tin')?.value;
-    if (!data?.has(id)) return closeSheet();
-    openVilla(id);
-    if (typed && $('tin')) $('tin').value = typed;
-  }
+  // Bảng villa đang mở: theo lịch vừa tải.
+  if (openId) data?.has(openId) ? openVilla(openId) : closeSheet();
 }
 // Trang để mở lâu: lịch cũ thì tải lại, sale xem rồi bấm copy lần nữa (Safari không cho copy sau khi chờ mạng).
 function tooOld() {
@@ -177,61 +173,64 @@ function sorted() {
 // ─── Vẽ ────────────────────────────────────────────────────
 const card = (v, note, cls = '') => {
   const q = quote(v);
-  return `<button class="can ${cls}" onclick="openVilla('${v.id}')"><div><div class="n">${esc(v.name)}</div><div class="p">${esc(note)}</div></div>
+  return `<button class="can ${cls}" onclick="openVilla('${v.id}')"><div><div class="n">${esc(v.name)}</div>${note ? `<div class="p">${esc(note)}</div>` : ''}</div>
     <div class="g${q.sum ? '' : ' lh'}">${priceText(q)}</div></button>`;
 };
 const owner = v => v.contact_name || 'Chủ villa';
+const INVITE = `<div class="the"><h2>Chủ villa chưa có lịch ở đây?</h2><p class="phu" style="padding:0">Mời chủ dùng Villio. Chủ gửi link lịch là bạn tự xem được ngày trống, khỏi nhắn hỏi từng lần.</p>
+  <button class="nho" onclick="openInvite()">Mời chủ dùng Villio</button></div>`;
 
 function render() {
-  const total = book.v.length + book.m.length;
-  $('dem').textContent = total ? total + ' căn' : 'Villa của nhiều chủ, 1 trang';
+  const total = book.v.length;
+  $('dem').textContent = total ? total + ' căn · chạm ngày khách đến' : 'Villa của nhiều chủ, 1 trang';
+  $('mot').hidden = total < 2;
   if (!total) {
-    $('lich').innerHTML = $('cat').innerHTML = '';
+    $('lich').innerHTML = '';
     $('day').hidden = true;
-    $('kq').innerHTML = `<div class="the"><h2>Sổ đang trống</h2><p class="phu" style="padding:0">Mở link lịch chủ villa gửi, bấm "Lưu vào sổ villa của tôi". Có vài căn rồi thì chọn ngày là thấy căn nào trống, giá bao nhiêu.</p>
-      <button class="nho" onclick="openAdd()">Dán link, hoặc ghi tay villa</button></div>`;
+    $('kq').innerHTML = `<div class="the"><h2>Chưa có villa nào</h2><p class="phu" style="padding:0">Mở link lịch chủ villa gửi, hoặc dán link vào đây. Chọn ngày là thấy căn nào trống, giá bao nhiêu.</p>
+      <button class="nho" onclick="openAdd()">Dán link lịch</button></div>`;
+    $('cat').innerHTML = INVITE;
     return;
   }
-  const now = today(), days = list(week, 7), known = [...(data?.values() || [])];
-  $('lich').innerHTML = `<div class="tuan"><button aria-label="Tuần trước" onclick="moveWeek(-7)" ${week <= now ? 'disabled' : ''}>‹</button>
-      <label>📅 ${dm(week)} – ${dm(days[6])}<input type="date" aria-label="Chọn ngày khác" min="${now}" value="${day}" onchange="pickDate(this.value)"></label>
-      <button aria-label="Tuần sau" onclick="moveWeek(7)">›</button></div>
-    <div class="ngay">${days.map(d => {
-      const n = known.filter(v => isFree(v, d, nights) && minNightsOn(v.prices, dateOf(d)) <= nights).length, wd = dateOf(d).getDay();
-      return `<button class="o ${d === day ? 'on' : d > day && d < add(day, nights) ? 'giua' : ''}" aria-pressed="${d === day}" onclick="pickDay('${d}')">
-        <div class="t ${wd === 6 || wd === 0 ? 'do' : ''}">${d === now ? 'Nay' : DOW[wd]}</div><div class="s">${dateOf(d).getDate()}</div>
-        <div class="c${n ? '' : ' het'}">${!data || loading || !book.v.length ? '' : n ? 'còn ' + n : 'hết'}</div></button>`;
+  const now = today(), first = dateOf(month), y = first.getFullYear(), mo = first.getMonth(), known = [...(data?.values() || [])];
+  const days = list(month, new Date(y, mo + 1, 0).getDate()), ready = data && !loading;
+  $('lich').innerHTML = `<div class="dieu"><button aria-label="Tháng trước" onclick="moveMonth(-1)" ${month <= now ? 'disabled' : ''}>‹</button>
+      <button class="ten" aria-expanded="${pickingMonth}" onclick="toggleMonths()">Tháng ${mo + 1}/${y} ▾</button>
+      <button aria-label="Tháng sau" onclick="moveMonth(1)">›</button></div>
+    ${pickingMonth ? monthChips(y, mo) : ''}
+    <div class="ngay">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="thu">${DOW[i]}</div>`).join('')}${'<div></div>'.repeat(isoWeekday(first) - 1)}${days.map(d => {
+      const old = d < now, n = old ? 0 : known.filter(v => isFree(v, d, nights) && minNightsOn(v.prices, dateOf(d)) <= nights).length;
+      return `<button class="o ${d === day ? 'on' : d > day && d < add(day, nights) ? 'giua' : ''} ${d === now ? 'nay' : ''}" ${old ? 'disabled' : ''} aria-pressed="${d === day}" onclick="pickDay('${d}')">
+        <div class="s">${dateOf(d).getDate()}</div><div class="c${n ? '' : ' het'}">${old || !ready ? '' : n ? 'còn ' + n : 'hết'}</div></button>`;
     }).join('')}</div>
     <div class="dem"><b>Ở mấy đêm?</b><div class="nut"><button aria-label="Bớt 1 đêm" onclick="setNights(-1)" ${nights < 2 ? 'disabled' : ''}>−</button>${nights} đêm
       <button aria-label="Thêm 1 đêm" onclick="setNights(1)" ${nights >= MAX_NIGHTS ? 'disabled' : ''}>+</button></div></div>`;
 
   let h = '', free = 0;
-  if (book.v.length && loading) h = '<p class="phu">Đang xem lịch các villa...</p>';
+  if (loading) h = '<p class="phu">Đang xem lịch các villa...</p>';
   else if (failed) h = `<div class="loi">Chưa tải được lịch, đừng báo khách vội. Kiểm tra mạng rồi thử lại.<button class="nho" onclick="load()">Thử lại</button></div>`;
-  else if (book.v.length) {
-    const g = sorted();
+  else {
+    const g = sorted(), many = new Set(known.map(owner)).size > 1; // 1 chủ thì khỏi lặp tên chủ ở từng căn
     free = g.free.length;
-    h = `<h2>${free ? `Còn ${free} căn trống` : 'Không có căn nào trống'}, ${stay()}</h2>` + g.free.map(v => card(v, owner(v))).join('');
-    if (g.min.length) h += `<h2>Trống nhưng phải ở nhiều đêm hơn</h2>` + g.min.map(v => card(v, `${owner(v)} · ở từ ${quote(v).min} đêm`, 'mo')).join('');
-    if (g.busy.length) h += `<h2>${g.busy.length} căn đã kín</h2>` + g.busy.map(v =>
-      `<button class="can mo" onclick="openVilla('${v.id}')"><div><div class="n">${esc(v.name)}</div><div class="p">${esc(owner(v))}</div></div><div class="g lh">Kín</div></button>`).join('');
+    h = `<h2>${free ? `Còn ${free} căn trống` : 'Không có căn nào trống'}, ${stay()}</h2>` + g.free.map(v => card(v, many ? owner(v) : '')).join('');
+    if (g.min.length) h += `<h2>Trống nhưng phải ở nhiều đêm hơn</h2>` + g.min.map(v => card(v, `${many ? owner(v) + ' · ' : ''}ở từ ${quote(v).min} đêm`, 'mo')).join('');
+    if (g.busy.length) h += `<div class="kin">Đã kín: ${g.busy.map(v => `<button onclick="openVilla('${v.id}')">${esc(v.name)}</button>`).join('')}</div>`;
     if (g.lost.length) h += `<h2>Không còn xem được lịch</h2>` + g.lost.map(x =>
-      `<button class="can mo" onclick="dropVilla('${x.id}')"><div><div class="n">${esc(x.name || 'Villa')}</div><div class="p">Xin chủ link mới. Chạm để bỏ khỏi sổ.</div></div></button>`).join('');
+      `<button class="can mo" onclick="dropVilla('${x.id}')"><div><div class="n">${esc(x.name || 'Villa')}</div><div class="p">Xin chủ link mới. Chạm để bỏ.</div></div></button>`).join('');
     h += `<p class="phu">Lịch lúc ${new Date(loadedAt).toTimeString().slice(0, 5)}. Chủ xác nhận rồi mới nhận cọc của khách.</p>`;
   }
-  if (book.m.length) h += `<h2>${book.m.length} căn chưa có lịch, phải hỏi chủ</h2>` + book.m.map((x, i) =>
-    `<button class="can hoi" onclick="openAsk(${i})"><div><div class="n">${esc(x.name)}</div><div class="p">${esc(x.owner || 'Chủ villa')} · chưa dùng Villio</div></div><div class="g">Hỏi chủ</div></button>`).join('');
   $('kq').innerHTML = h;
-  $('cat').innerHTML = `<div class="the"><h2>Đừng để mất sổ</h2><p class="phu" style="padding:0">Sổ chỉ nằm trong trình duyệt này. Copy link sổ, gửi vào Zalo của chính bạn: đổi máy hay mở chỗ khác thì bấm link là có lại. Link chứa cả tên, số điện thoại chủ villa bạn ghi tay, đừng gửi cho khách.</p>
-    <button class="nho" onclick="copyBook()">Copy link sổ của tôi</button></div>`;
+  $('cat').innerHTML = INVITE + `<div class="dong"><button onclick="openAdd()">Thêm villa bằng link</button><button onclick="copyBook()">Lưu lại trang này</button></div>`;
   $('day').hidden = !free;
   $('chep').textContent = `Copy ${free} căn trống gửi khách`;
 }
 
 function pickDay(d) { day = d; render(); }
 function setNights(n) { nights = Math.min(MAX_NIGHTS, Math.max(1, nights + n)); render(); }
-function moveWeek(n) { const w = add(week, n); week = w < today() ? today() : w; day = week; load(); }
-function pickDate(d) { if (!d) return; day = week = d < today() ? today() : d; load(); }
+function toggleMonths() { pickingMonth = !pickingMonth; render(); }
+function goMonth(m) { month = m < monthOf(today()) ? monthOf(today()) : m; day = month < today() ? today() : month; pickingMonth = false; load(); }
+const moveMonth = n => goMonth(nextMonth(month, n));
+const pickMonth = (y, m) => goMonth(isoOf(new Date(y, m, 1)));
 
 // ─── Copy, báo, hoàn tác ───────────────────────────────────
 let toastTimer;
@@ -264,7 +263,7 @@ function copyFree() {
   copy(`Dạ ${stay()} bên em còn:\n` + sorted().free.map(v => `• ${v.name}: ${priceText(quote(v))}`).join('\n') + '\nAnh/chị thích căn nào để em gửi thêm ảnh ạ?',
     'Đã copy, dán vào Zalo gửi khách');
 }
-const copyBook = () => copy(location.href.split('#')[0] + '#so=' + Book.toHash(book), 'Đã copy link sổ, gửi vào Zalo của bạn');
+const copyBook = () => copy(location.href.split('#')[0] + '#so=' + Book.toHash(book), 'Đã copy link. Gửi vào Zalo của chính bạn, bấm link là mở lại đủ villa');
 
 // ─── Bảng trượt ────────────────────────────────────────────
 function sheet(title, body) {
@@ -285,28 +284,23 @@ const call = name => {
   if (!n) return 'Anh/chị';
   return /^(anh|chị|chi|cô|chú|bác|em|ông|bà)(\s|$)/i.test(n) ? n[0].toUpperCase() + n.slice(1) : 'Anh/chị ' + n;
 };
-// Zalo không nhận chữ điền sẵn qua link → copy tin trước rồi mở khung chat.
-const zaloButton = (phone, label) => {
-  const p = Book.digits(phone);
-  return p.length >= 9
-    ? `<a class="chinh zalo" href="https://zalo.me/${p}" target="_blank" rel="noopener" onclick="copyMsg()">${label}</a>`
-    : `<button class="chinh zalo" onclick="copyMsg()">Copy tin nhắn</button><p class="phu">Chưa có số Zalo của chủ.</p>`;
-};
-const copyMsg = () => copy($('tin').value, 'Đã copy tin, dán vào khung chat Zalo');
-
 function openVilla(id) {
   const v = data?.get(id);
   if (!v) return;
-  const q = quote(v), free = isFree(v, day, nights), short = q.min > nights;
-  const msg = `${call(v.contact_name)} ơi, em có khách muốn đặt ${v.name} ${stay()}${q.sum ? ', giá ' + fmtMoneyShort(q.sum) : ''}. Giữ phòng giúp em với ạ.`;
-  sheet(v.name, `<p class="phu">${esc(owner(v))}</p><div class="the" style="margin-top:0"><h2>${stay()}</h2>
-      <p class="phu" style="padding:0">${free ? `Còn trống · <b>${priceText(q)}</b>${nights > 1 && q.sum ? ' = ' + q.each.map(fmtMoneyShort).join(' + ') : ''}` : 'Đã kín'}${short ? ` · chủ nhận khách ở từ ${q.min} đêm` : ''}</p></div>
-    ${free ? `<label for="tin">Tin nhắn cho chủ (sửa được)</label><textarea id="tin" rows="4">${esc(msg)}</textarea>${zaloButton(v.phone, 'Copy tin và mở Zalo chủ villa')}
-      <p class="phu">Chủ xác nhận rồi mới nhận cọc của khách.</p>
-      <button class="nho" onclick="copyOne('${id}')">Copy căn này gửi khách</button>` : ''}
-    <button class="nho" onclick="location.href='index.html?p=${id}'">Xem lịch cả tháng, giá, nội quy</button>
-    <button class="xoa" onclick="dropVilla('${id}')">Bỏ khỏi sổ</button>`);
+  const q = quote(v), free = isFree(v, day, nights), phone = Book.digits(v.phone);
+  // Zalo không nhận chữ điền sẵn qua link → copy tin trước rồi mở khung chat.
+  const zalo = phone.length >= 9
+    ? `<a class="chinh zalo" href="https://zalo.me/${phone}" target="_blank" rel="noopener" onclick="copyHold('${id}')">Nhắn Zalo chủ giữ phòng</a>`
+    : `<button class="chinh zalo" onclick="copyHold('${id}')">Copy tin nhờ chủ giữ phòng</button>`;
+  sheet(v.name, `<div class="the" style="margin:0 0 14px"><h2>${stay()}</h2>
+      <p class="phu" style="padding:0">${free ? `Còn trống · <b>${priceText(q)}</b>${nights > 1 && q.sum ? ' = ' + q.each.map(fmtMoneyShort).join(' + ') : ''}` : 'Đã kín'}${q.min > nights ? ` · chủ nhận khách ở từ ${q.min} đêm` : ''}</p></div>
+    ${free ? `<button class="chinh" onclick="copyOne('${id}')">Copy gửi khách</button>${zalo}` : ''}
+    <div class="dong"><button onclick="location.href='index.html?p=${id}'">Lịch riêng, giá, nội quy</button><button class="xoa" onclick="dropVilla('${id}')">Bỏ villa này</button></div>`);
   openId = id;
+}
+function copyHold(id) {
+  const v = data.get(id), q = quote(v);
+  copy(`${call(v.contact_name)} ơi, em có khách muốn đặt ${v.name} ${stay()}${q.sum ? ', giá ' + fmtMoneyShort(q.sum) : ''}. Giữ phòng giúp em với ạ.`, 'Đã copy tin, dán vào khung chat Zalo');
 }
 function copyOne(id) {
   if (tooOld()) return;
@@ -317,7 +311,7 @@ function copyOne(id) {
   copy(`Dạ ${v.name} ${stay()} còn trống ạ, giá ${priceText(q)}${q.min > nights ? ` (ở từ ${q.min} đêm)` : ''}.`, 'Đã copy, dán vào Zalo gửi khách');
 }
 
-// Sửa sổ: luôn đọc lại bản trên máy trước (có thể vừa lưu thêm villa ở thẻ khác).
+// Sửa danh sách: luôn đọc lại bản trên máy trước (có thể vừa lưu thêm villa ở thẻ khác).
 function change(edit, text) {
   const before = Book.load(), b = Book.clean(before);
   edit(b);
@@ -329,92 +323,63 @@ function change(edit, text) {
 }
 function dropVilla(id) {
   const x = book.v.find(v => v.id === id);
-  change(b => { b.v = b.v.filter(v => v.id !== id); }, `Đã bỏ ${x?.name || 'villa'} khỏi sổ`);
+  change(b => { b.v = b.v.filter(v => v.id !== id); }, `Đã bỏ ${x?.name || 'villa'}`);
 }
 
-// ─── Villa chủ chưa dùng Villio ────────────────────────────
-const manualFields = x => `<label for="mn">Tên villa</label><input id="mn" type="text" maxlength="80" value="${esc(x.name)}" placeholder="Villa Thông">
-  <label for="mo">Tên chủ</label><input id="mo" type="text" maxlength="60" value="${esc(x.owner)}" placeholder="chị Lan">
-  <label for="mp">Số Zalo của chủ</label><input id="mp" type="tel" maxlength="20" value="${esc(x.phone)}" placeholder="09...">`;
-const readManual = () => ({ name: $('mn').value.trim(), owner: $('mo').value.trim(), phone: $('mp').value.trim() });
+// ─── Mời chủ, thêm villa ───────────────────────────────────
+const INVITE_TEXT = `Anh/chị ơi, em hay có khách hỏi phòng bên mình. Anh/chị đưa lịch lên Villio thì em tự xem được ngày trống và giá, khỏi nhắn hỏi từng lần ạ. Có gói miễn phí: ${APP}
 
-function askText(x, invite) {
-  const who = call(x.owner);
-  return `${who} ơi, ${x.name} ${stay()} còn trống không ạ? Em đang có khách hỏi.` +
-    (invite ? `\n\nNếu đưa lịch lên Villio thì em tự xem được ngày trống, khỏi nhắn hỏi từng lần. Có gói miễn phí ạ: ${APP}` : '');
+Tạo villa xong, anh/chị vào mục "Share lịch cho Sale" rồi gửi link cho em nhé.`;
+function openInvite() {
+  sheet('Mời chủ dùng Villio', `<textarea id="tin" rows="8" aria-label="Lời mời, sửa được">${esc(INVITE_TEXT)}</textarea>
+    <button class="chinh" onclick="sendInvite()">${navigator.share ? 'Gửi cho chủ' : 'Copy lời mời'}</button>
+    <p class="phu">Chủ gửi lại link thì bấm vào link đó, villa tự hiện trong trang này.</p>`);
 }
-// Sổ có thể đổi thứ tự khi bảng đang mở (Hoàn tác, thẻ khác) → các nút dùng cur, không dùng số thứ tự.
-function openAsk(i) {
-  const x = cur = book.m[i];
-  sheet(x.name, `<label for="tin">Tin nhắn cho chủ (sửa được)</label><textarea id="tin" rows="7">${esc(askText(x, !x.asked))}</textarea>
-    <label class="tick"><input type="checkbox" ${x.asked ? '' : 'checked'} onchange="$('tin').value = askText(cur, this.checked)">Kèm lời mời chủ dùng Villio</label>
-    <div onclick="markAsked()">${zaloButton(x.phone, 'Copy tin và mở Zalo chủ villa')}</div>
-    <div class="the"><h2>Chủ đã gửi link lịch?</h2><p class="phu" style="padding:0">Dán vào đây, lần sau khỏi hỏi.</p>
-      <input id="lk" type="text" aria-label="Link lịch của chủ" placeholder="Dán link" autocomplete="off"><button class="nho" onclick="addLink(cur)">Lưu link</button></div>
-    <button class="nho" onclick="openEdit()">Sửa tên, số Zalo</button>
-    <button class="xoa" onclick="dropManual()">Bỏ khỏi sổ</button>`);
+async function sendInvite() {
+  const text = $('tin').value;
+  if (!navigator.share) return copy(text, 'Đã copy lời mời, dán vào Zalo gửi chủ');
+  try { await navigator.share({ text }); } catch (e) { if (e.name !== 'AbortError') copy(text, 'Đã copy lời mời, dán vào Zalo gửi chủ'); }
 }
-// Đã mời 1 lần thì lần sau mặc định không mời nữa, khỏi làm phiền chủ.
-function markAsked() {
-  if (!$('bang').querySelector('.tick input').checked) return;
-  const key = Book.same(cur), b = Book.load();
-  b.m.forEach(m => { if (Book.same(m) === key) m.asked = true; });
-  if (Book.save(b)) book = Book.load();
-}
-function openEdit() {
-  sheet('Sửa villa', manualFields(cur) + `<button class="chinh" onclick="saveManual(cur)">Lưu</button>`);
-}
-function dropManual() {
-  const x = cur;
-  change(b => { b.m = b.m.filter(m => Book.same(m) !== Book.same(x)); }, `Đã bỏ ${x.name} khỏi sổ`);
-}
-function saveManual(old) {
-  const x = readManual();
-  if (!x.name) { $('mn').focus(); return toast('Nhập tên villa'); }
-  if (book.m.some(m => (!old || Book.same(m) !== Book.same(old)) && Book.same(m) === Book.same(x))) return toast('Villa này đã có trong sổ');
-  if (!old && book.m.length >= Book.MAX) return toast(`Sổ ghi tay đã đủ ${Book.MAX} căn`);
-  change(b => {
-    const k = old ? b.m.findIndex(m => Book.same(m) === Book.same(old)) : -1;
-    if (k >= 0) b.m[k] = { ...b.m[k], ...x }; else b.m.push(x);
-  });
-  toast('Đã lưu ' + x.name);
+
+// Vào thẳng lịch riêng của 1 villa, không cần biết căn đó đang trống hay kín.
+const pickList = find => book.v.filter(x => x.name.toLowerCase().includes(find.trim().toLowerCase())).map(x =>
+  `<a class="can" href="index.html?p=${x.id}"><div class="n">${esc(x.name || 'Villa')}</div><div class="g">›</div></a>`).join('') || '<p class="phu">Không có villa tên này.</p>';
+function openPick() {
+  sheet('Xem lịch villa nào?', (book.v.length > 8 ? `<input type="text" aria-label="Tìm tên villa" placeholder="Tìm tên villa" autocomplete="off" oninput="$('ds').innerHTML = pickList(this.value)">` : '') +
+    `<div id="ds" style="margin-top:10px">${pickList('')}</div>`);
 }
 
 function openAdd() {
-  sheet('Thêm villa vào sổ', `<div class="the" style="margin-top:0"><h2>Chủ đã dùng Villio</h2><p class="phu" style="padding:0">Dán link lịch chủ gửi, ngày trống và giá tự hiện.</p>
-      <input id="lk" type="text" aria-label="Link lịch của chủ" placeholder="Dán link" autocomplete="off"><button class="chinh" onclick="addLink()">Lưu link</button></div>
-    <div class="the"><h2>Chủ chưa dùng Villio</h2><p class="phu" style="padding:0">Ghi lại, khi cần thì hỏi chủ bằng 1 chạm.</p>
-      ${manualFields({ name: '', owner: '', phone: '' })}<button class="nho" onclick="saveManual()">Lưu villa ghi tay</button></div>`);
+  sheet('Thêm villa bằng link', `<p class="phu">Dán link lịch chủ villa gửi, ngày trống và giá tự hiện.</p>
+    <input id="lk" type="text" aria-label="Link lịch của chủ" placeholder="Dán link" autocomplete="off"><button class="chinh" onclick="addLink()">Thêm</button>`);
 }
-// old = villa ghi tay được thay bằng link này
-async function addLink(old) {
+async function addLink() {
   const text = $('lk').value, mine = text.match(/#so=([\w-]+)/);
-  if (mine) { closeSheet(); return importBook(mine[1]); }
+  if (mine) { closeSheet(); return importBook(mine[1], true); }
   const ids = [...new Set((text.match(Book.UUID) || []).map(x => x.toLowerCase()))];
   if (!ids.length) return toast('Link chưa đúng. Copy nguyên link chủ villa gửi rồi dán lại.');
   let props;
   try { props = await fetchVillas(ids.slice(0, Book.MAX), today(), today()); }
   catch (_) { return toast('Chưa kiểm được link. Kiểm tra mạng rồi thử lại.'); }
   if (!props.length) return toast('Không tìm thấy villa của link này, xin chủ link mới.');
-  const r = Book.addVillas(props);
-  if (!r.ok) return toast(r.full ? `Sổ đã đủ ${Book.MAX} căn` : 'Trình duyệt này không cho lưu, thử Chrome hoặc Safari');
-  if (old) { const b = Book.load(); b.m = b.m.filter(m => Book.same(m) !== Book.same(old)); Book.save(b); }
-  book = Book.load();
-  if (!$('nen').hidden) closeSheet();
-  toast(r.added ? `Đã lưu ${props.length > 1 ? props.length + ' căn' : props[0].name} vào sổ` : 'Villa này đã có trong sổ');
-  load();
+  closeSheet();
+  addVillas(props, true);
 }
 
-function importBook(hash) {
+function importBook(hash, say) {
   const other = Book.fromHash(hash);
-  if (!other) return toast('Link sổ bị thiếu chữ, copy lại nguyên link nhé');
-  const before = Book.load(), r = Book.merge(other);
-  tam = r.ok ? null : Book.clean({ v: [...before.v, ...other.v], m: [...before.m, ...other.m] });
+  if (!other?.v.length) return toast('Link bị thiếu chữ, copy lại nguyên link nhé');
+  addVillas(other.v, say);
+}
+// say = false: vừa bấm link chủ gửi, chưa lưu villa nào khác → vào thẳng lịch, khỏi báo.
+function addVillas(villas, say) {
+  const before = readBook(), r = Book.merge(villas);
+  tam = r.ok ? null : Book.clean({ v: [...villas, ...before.v] });
   book = readBook();
-  if (!r.ok) toast('Trình duyệt này không lưu được sổ, lần sau mở lại link này nhé');
-  else if (r.dropped) toast(`Sổ đã đầy (${Book.MAX} căn): thêm được ${r.added}, còn ${r.dropped} căn chưa vào. Bỏ bớt rồi mở lại link.`);
-  else if (!r.added) toast('Sổ đã có đủ các căn của link này');
-  else toast(`Đã thêm ${r.added} căn từ link sổ`, () => { Book.save(before); book = Book.load(); load(); });
+  if (!r.ok) toast('Trình duyệt này không lưu được, lần sau mở lại link này nhé');
+  else if (r.dropped) toast(`Đã đủ ${Book.MAX} căn: thêm được ${r.added}, còn ${r.dropped} căn chưa vào. Bỏ bớt rồi mở lại link.`);
+  else if (!r.added) { if (say) toast('Đã có đủ villa của link này'); }
+  else if (say || before.v.length) toast(`Đã thêm ${r.added} căn`, () => { Book.save(before); book = Book.load(); load(); });
   load();
 }
 
@@ -422,15 +387,13 @@ function importBook(hash) {
 function start() {
   const m = location.hash.match(/^#so=([\w-]+)/);
   if (!m) return load();
-  // Link chủ gửi chỉ có mã villa: giữ trên thanh địa chỉ để mở bằng Safari từ Zalo, lưu dấu trang vẫn còn villa.
-  // Sổ có villa ghi tay (số điện thoại chủ khác): xoá khỏi thanh địa chỉ.
-  if (Book.fromHash(m[1])?.m.length) history.replaceState(null, '', location.pathname + location.search);
+  // Giữ link trên thanh địa chỉ: mở bằng Safari từ Zalo, lưu dấu trang vẫn còn villa.
   // Tải lại / quay lại trang thì không thêm lần nữa.
   try {
     if (sessionStorage.getItem('villio_link') === m[1]) return load();
     sessionStorage.setItem('villio_link', m[1]);
   } catch (_) { /* máy không cho lưu: thêm lại từ link mỗi lần mở */ }
-  importBook(m[1]);
+  importBook(m[1], false);
   if (!seq) load();
 }
 window.addEventListener('hashchange', start);
@@ -438,8 +401,7 @@ window.addEventListener('hashchange', start);
 function wake() {
   const n = JSON.stringify(book);
   book = readBook();
-  if (week < today()) week = today();
-  if (day < week) day = week;
+  if (day < today()) { day = today(); if (month < monthOf(day)) { month = monthOf(day); loadedAt = 0; } }
   if (n !== JSON.stringify(book) || Date.now() - loadedAt > 60000) load();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !loading) wake(); });
