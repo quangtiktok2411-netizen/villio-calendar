@@ -95,6 +95,8 @@ const dateOf = iso => { const [y, m, d] = iso.split('-').map(Number); return new
 const dm = iso => { const d = dateOf(iso); return d.getDate() + '/' + (d.getMonth() + 1); };
 const today = () => isoOf(new Date());
 
+let tam = null; // máy không cho lưu: sổ tạm chỉ sống trong trang này
+const readBook = () => tam || Book.load();
 let book = Book.load(), week = today(), day = today(), nights = 1;
 let data = null, failed = false, loading = false, seq = 0, loadedAt = 0, undo = null, sheetDone = null;
 let openId = null, cur = null; // villa / villa ghi tay đang mở trong bảng trượt
@@ -125,9 +127,9 @@ async function load() {
     loadedAt = Date.now();
     // Chủ đổi tên villa → sổ theo tên mới.
     if (book.v.some(x => m.has(x.id) && m.get(x.id).name !== x.name)) {
-      book = Book.load();
+      book = readBook();
       book.v.forEach(x => { if (m.has(x.id)) x.name = m.get(x.id).name; });
-      Book.save(book);
+      if (!tam) Book.save(book);
     }
   } catch (e) {
     if (my !== seq) return;
@@ -407,8 +409,9 @@ function importBook(hash) {
   const other = Book.fromHash(hash);
   if (!other) return toast('Link sổ bị thiếu chữ, copy lại nguyên link nhé');
   const before = Book.load(), r = Book.merge(other);
-  book = Book.load();
-  if (!r.ok) toast('Trình duyệt này không cho lưu, thử Chrome hoặc Safari');
+  tam = r.ok ? null : Book.clean({ v: [...before.v, ...other.v], m: [...before.m, ...other.m] });
+  book = readBook();
+  if (!r.ok) toast('Trình duyệt này không lưu được sổ, lần sau mở lại link này nhé');
   else if (r.dropped) toast(`Sổ đã đầy (${Book.MAX} căn): thêm được ${r.added}, còn ${r.dropped} căn chưa vào. Bỏ bớt rồi mở lại link.`);
   else if (!r.added) toast('Sổ đã có đủ các căn của link này');
   else toast(`Đã thêm ${r.added} căn từ link sổ`, () => { Book.save(before); book = Book.load(); load(); });
@@ -419,7 +422,14 @@ function importBook(hash) {
 function start() {
   const m = location.hash.match(/^#so=([\w-]+)/);
   if (!m) return load();
-  history.replaceState(null, '', location.pathname + location.search); // tải lại trang không thêm lần nữa
+  // Link chủ gửi chỉ có mã villa: giữ trên thanh địa chỉ để mở bằng Safari từ Zalo, lưu dấu trang vẫn còn villa.
+  // Sổ có villa ghi tay (số điện thoại chủ khác): xoá khỏi thanh địa chỉ.
+  if (Book.fromHash(m[1])?.m.length) history.replaceState(null, '', location.pathname + location.search);
+  // Tải lại / quay lại trang thì không thêm lần nữa.
+  try {
+    if (sessionStorage.getItem('villio_link') === m[1]) return load();
+    sessionStorage.setItem('villio_link', m[1]);
+  } catch (_) { /* máy không cho lưu: thêm lại từ link mỗi lần mở */ }
   importBook(m[1]);
   if (!seq) load();
 }
@@ -427,7 +437,7 @@ window.addEventListener('hashchange', start);
 // Quay lại trang (từ Zalo, từ trang lịch): đọc lại sổ, lịch cũ hơn 1 phút thì tải lại; qua ngày mới thì không đứng ở hôm qua.
 function wake() {
   const n = JSON.stringify(book);
-  book = Book.load();
+  book = readBook();
   if (week < today()) week = today();
   if (day < week) day = week;
   if (n !== JSON.stringify(book) || Date.now() - loadedAt > 60000) load();
