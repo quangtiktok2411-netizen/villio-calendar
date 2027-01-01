@@ -103,6 +103,9 @@ button.day{border:none;font-family:inherit;color:inherit;padding:0;cursor:pointe
 .foot-note{text-align:center;font-size:11px;color:#bbb;margin-top:16px;padding:0 10px 20px}
 .luu{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:white;box-shadow:0 -2px 10px rgba(0,0,0,.12)}
 .luu[hidden]{display:none}
+.bao{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));margin:0 auto;max-width:420px;background:#16241d;color:white;border-radius:14px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px;z-index:40;font-size:16px;line-height:1.4}
+.bao[hidden]{display:none}
+.bao button{border:none;background:none;color:#4ade80;font-family:inherit;font-size:16px;font-weight:800;min-height:44px;white-space:nowrap;cursor:pointer}
 .luu a,.luu button{display:block;width:100%;max-width:488px;margin:0 auto;min-height:48px;border:none;border-radius:12px;background:#4ade80;color:#1a3c2e;font-family:inherit;font-size:16px;font-weight:800;line-height:48px;text-align:center;text-decoration:none;cursor:pointer}
 .luu a{background:#e3efe7}
 body.co-luu{padding-bottom:76px}
@@ -182,6 +185,7 @@ body.co-luu{padding-bottom:76px}
 
 <!-- Xem chung nhiều villa: so.html -->
 <div class="luu" id="luu" hidden></div>
+<div class="bao" id="bao" role="status" hidden></div>
 
 <script src="lunar.js"></script>
 <script src="chung.js?v=3"></script>
@@ -273,6 +277,26 @@ function renderSave() {
   document.body.classList.add('co-luu');
 }
 
+// Mở link là villa tự vào danh sách của sale. Đã bấm Hoàn tác thì tải lại trang không tự thêm nữa.
+function autoSave() {
+  const key = 'villio_bo_' + propInfo.id, before = Book.load();
+  try { if (sessionStorage.getItem(key)) return; } catch (_) {}
+  const r = Book.merge([propInfo]);
+  if (!r.ok || !r.added) return; // máy không cho lưu, đã đủ căn, hoặc đã có sẵn: nút ở đáy lo
+  const box = document.getElementById('bao');
+  box.innerHTML = `<span>${before.v.length ? 'Đã thêm vào danh sách villa của bạn' : FIRST_SAVE(1)}</span><button>Hoàn tác</button>`;
+  box.hidden = false;
+  const timer = setTimeout(() => { box.hidden = true; }, 7000);
+  box.querySelector('button').onclick = () => {
+    clearTimeout(timer);
+    box.hidden = true;
+    try { sessionStorage.setItem(key, '1'); } catch (_) {}
+    const b = Book.load();
+    Book.save({ v: b.v.filter(x => x.id !== propInfo.id) });
+    renderSave();
+  };
+}
+
 function saveToBook() {
   const r = Book.merge([propInfo]);
   if (r.dropped) alert('Đã lưu đủ ' + Book.MAX + ' căn, bỏ bớt rồi lưu lại.');
@@ -359,6 +383,7 @@ async function load() {
       ' • Check-out: ' + (propInfo.checkout_time || '11:30');
 
     loadCover();
+    autoSave();
     renderSave();
 
     // ── Info tab ──

@@ -33,6 +33,11 @@ main{max-width:520px;margin:0 auto;padding:14px}
 .o .c.het{color:#6b7770}
 .o:disabled{background:none}.o:disabled .s{color:#9aa69f;font-weight:400}
 .o.nay{box-shadow:inset 0 0 0 1.5px #1a3c2e}
+.o{position:relative}
+.o .sao{position:absolute;top:0;right:3px;font-size:12px;line-height:1.3;color:#b45309}
+.o.on .sao{color:#fcd34d}
+.le{font-size:14px;color:#45524a;text-align:center;line-height:1.6;margin-top:8px}
+.le i{font-style:normal;color:#b45309}
 .o.giua{background:#cfe3d7}
 .o.on{background:#1a3c2e;color:#fff}.o.on .c{color:#d6f5e0}
 .dem{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:8px 14px;margin:10px 0}
@@ -87,6 +92,7 @@ h2{font-size:17px;font-weight:800;margin:14px 4px 8px}
 <div class="nen" id="nen" hidden><div class="bang" id="bang" role="dialog" aria-modal="true"></div></div>
 <div class="bao" id="bao" role="status" hidden></div>
 
+<script src="lunar.js"></script>
 <script src="chung.js?v=3"></script>
 <script>
 // Lịch nhiều villa cho sale: mở từ link chủ gửi, gom được villa của NHIỀU chủ, chọn ngày là thấy căn trống. Không đăng nhập;
@@ -180,6 +186,12 @@ const owner = v => v.contact_name || 'Chủ villa';
 const INVITE = `<div class="the"><h2>Chủ villa chưa có lịch ở đây?</h2><p class="phu" style="padding:0">Mời chủ dùng Villio. Chủ gửi link lịch là bạn tự xem được ngày trống, khỏi nhắn hỏi từng lần.</p>
   <button class="nho" onclick="openInvite()">Mời chủ dùng Villio</button></div>`;
 
+// Tên lễ dưới lịch: "★ Tết Dương lịch 1/1"
+const holidays = (y, m) => {
+  const ds = VietLunar.inMonth(y, m).map(([name, a, b]) => `<div><i>★</i> ${esc(name)} ${a === b ? '' : a + '–'}${b}/${m + 1}</div>`);
+  return ds.length ? `<div class="le">${ds.join('')}</div>` : '';
+};
+
 function render() {
   const total = book.v.length;
   $('dem').textContent = total ? total + ' căn · chạm ngày khách đến' : 'Villa của nhiều chủ, 1 trang';
@@ -201,8 +213,9 @@ function render() {
     <div class="ngay">${[1, 2, 3, 4, 5, 6, 0].map(i => `<div class="thu">${DOW[i]}</div>`).join('')}${'<div></div>'.repeat(isoWeekday(first) - 1)}${days.map(d => {
       const old = d < now, n = old ? 0 : known.filter(v => isFree(v, d, nights) && minNightsOn(v.prices, dateOf(d)) <= nights).length;
       return `<button class="o ${d === day ? 'on' : d > day && d < add(day, nights) ? 'giua' : ''} ${d === now ? 'nay' : ''}" ${old ? 'disabled' : ''} aria-pressed="${d === day}" onclick="pickDay('${d}')">
-        <div class="s">${dateOf(d).getDate()}</div><div class="c${n ? '' : ' het'}">${old || !ready ? '' : n ? 'còn ' + n : 'hết'}</div></button>`;
+        <div class="s">${dateOf(d).getDate()}</div><div class="c${n ? '' : ' het'}">${old || !ready ? '' : n ? 'còn ' + n : 'hết'}</div>${VietLunar.holiday(dateOf(d)) ? '<span class="sao">★</span>' : ''}</button>`;
     }).join('')}</div>
+    ${holidays(y, mo)}
     <div class="dem"><b>Ở mấy đêm?</b><div class="nut"><button aria-label="Bớt 1 đêm" onclick="setNights(-1)" ${nights < 2 ? 'disabled' : ''}>−</button>${nights} đêm
       <button aria-label="Thêm 1 đêm" onclick="setNights(1)" ${nights >= MAX_NIGHTS ? 'disabled' : ''}>+</button></div></div>`;
 
@@ -371,7 +384,7 @@ function importBook(hash, say) {
   if (!other?.v.length) return toast('Link bị thiếu chữ, copy lại nguyên link nhé');
   addVillas(other.v, say);
 }
-// say = false: vừa bấm link chủ gửi, chưa lưu villa nào khác → vào thẳng lịch, khỏi báo.
+// say = false: mở từ link chủ gửi, không phải tự tay dán.
 function addVillas(villas, say) {
   const before = readBook(), r = Book.merge(villas);
   tam = r.ok ? null : Book.clean({ v: [...villas, ...before.v] });
@@ -379,7 +392,8 @@ function addVillas(villas, say) {
   if (!r.ok) toast('Trình duyệt này không lưu được, lần sau mở lại link này nhé');
   else if (r.dropped) toast(`Đã đủ ${Book.MAX} căn: thêm được ${r.added}, còn ${r.dropped} căn chưa vào. Bỏ bớt rồi mở lại link.`);
   else if (!r.added) { if (say) toast('Đã có đủ villa của link này'); }
-  else if (say || before.v.length) toast(`Đã thêm ${r.added} căn`, () => { Book.save(before); book = Book.load(); load(); });
+  else if (!before.v.length) toast(FIRST_SAVE(r.added));
+  else toast(`Đã thêm ${r.added} căn`, () => { Book.save(before); book = Book.load(); load(); });
   load();
 }
 

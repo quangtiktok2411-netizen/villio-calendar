@@ -51,6 +51,8 @@ const add = (iso, n) => { const d = dateOf(iso); return isoOf(new Date(d.getFull
 const dm = iso => { const d = dateOf(iso); return d.getDate() + '/' + (d.getMonth() + 1); };
 const today = () => isoOf(new Date());
 const stayText = (day, n) => `${DOW[dateOf(day).getDay()]} ${dm(day)} → ${DOW[dateOf(add(day, n)).getDay()]} ${dm(add(day, n))} (${n} đêm)`;
+// Lần đầu máy này lưu villa: báo 1 dòng tự tắt, không bắt bấm đồng ý.
+const FIRST_SAVE = n => `Đã lưu ${n > 1 ? n + ' villa' : 'villa này'}. Chủ khác gửi link, villa tự gom về một chỗ.`;
 // 12 nút chọn tháng, từ tháng này. Bấm gọi pickMonth(năm, tháng 0–11) của trang.
 function monthChips(year, month) {
   const t = new Date();
