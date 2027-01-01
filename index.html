@@ -51,7 +51,7 @@ button.day{border:none;font-family:inherit;color:inherit;padding:0;cursor:pointe
 .day.giua{background:#cfe3d7}
 .day.on{background:#1a3c2e;color:white}
 .day.on .lunar,.day.on .dprice{color:#d6f5e0}
-.chon{scroll-margin-bottom:88px;background:white;border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.chon{background:white;border-radius:16px;padding:14px;margin-top:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .chon .hang{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .chon h2{font-size:17px}
 .chon p{font-size:15px;color:#45524a;line-height:1.5;margin-top:6px}
@@ -592,7 +592,13 @@ function stayBox(busy) {
     <p>${q.free ? `Còn trống · <b class="gia">${q.sum ? fmtMoneyShort(q.sum) : 'Liên hệ'}</b>` : '<b>Có đêm đã kín</b>, bớt đêm hoặc chọn ngày khác'}${q.min > nights ? `<br>Chủ nhận khách ở từ ${q.min} đêm` : ''}</p>
     ${q.free ? '<button class="copy-btn" onclick="copyStay()">Copy gửi khách</button>' : ''}</div>`;
 }
-function pickDay(d) { day = d; renderCal(); document.querySelector('.chon').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function pickDay(d) {
+  day = d;
+  renderCal();
+  // Kéo giá + nút Copy lên khỏi thanh ghim đáy.
+  const hidden = document.querySelector('.chon').getBoundingClientRect().bottom + 12 - document.getElementById('luu').getBoundingClientRect().top;
+  if (hidden > 0) window.scrollBy(0, hidden);
+}
 function setNights(n) { nights = Math.min(MAX_NIGHTS, Math.max(1, nights + n)); renderCal(); }
 function copyStay() {
   if (Date.now() - loadedAt > 3 * STALE) return refresh(); // lịch cũ: tải lại cho sale xem rồi mới copy
