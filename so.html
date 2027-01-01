@@ -104,6 +104,7 @@ const nextMonth = (iso, n) => { const d = dateOf(iso); return isoOf(new Date(d.g
 
 let tam = null; // máy không cho lưu: danh sách tạm chỉ sống trong trang này
 const readBook = () => tam || Book.load();
+function writeBook(b) { tam = Book.save(b) ? null : b; book = readBook(); return !tam; }
 let book = Book.load(), day = today(), month = monthOf(day), nights = 1, pickingMonth = false;
 let data = null, failed = false, loading = false, seq = 0, loadedAt = 0, undo = null, sheetDone = null;
 let openId = null; // villa đang mở trong bảng trượt
@@ -113,7 +114,14 @@ const stay = () => stayText(day, nights);
 const list = (from, n) => Array.from({ length: n }, (_, i) => add(from, i));
 
 // ─── Tải ───────────────────────────────────────────────────
+// Qua nửa đêm: ngày đang chọn không được đứng ở hôm qua, đêm đó không còn trong lịch tải về nên sẽ báo trống nhầm.
+function rollDay() {
+  if (day >= today()) return;
+  day = today();
+  if (month < monthOf(day)) month = monthOf(day);
+}
 async function load() {
+  rollDay();
   const my = ++seq, ids = book.v.map(x => x.id), from = month < today() ? today() : month, to = add(nextMonth(month, 1), MAX_NIGHTS);
   failed = false;
   if (!ids.length) { data = new Map(); loading = false; return render(); }
@@ -146,7 +154,8 @@ async function load() {
   }
   loading = false;
   render();
-  // Bảng villa đang mở: theo lịch vừa tải.
+  // Bảng đang mở: theo lịch, tên villa vừa tải.
+  if ($('ds')) $('ds').innerHTML = pickList($('bang').querySelector('input')?.value || '');
   if (openId) data?.has(openId) ? openVilla(openId) : closeSheet();
 }
 // Trang để mở lâu: lịch cũ thì tải lại, sale xem rồi bấm copy lần nữa (Safari không cho copy sau khi chờ mạng).
@@ -283,6 +292,7 @@ function sheet(title, body) {
   openId = null;
   sheetDone = sheetDone || document.activeElement;
   $('bang').innerHTML = `<div class="tren"><h2>${esc(title)}</h2><button class="x" aria-label="Đóng" onclick="closeSheet()">✕</button></div>${body}`;
+  if ($('nen').hidden) $('bao').hidden = true; // dòng báo cũ không đè lên nút trong bảng vừa mở
   $('nen').hidden = false;
   $('bang').scrollTop = 0;
   document.body.style.overflow = 'hidden';
@@ -325,18 +335,18 @@ function copyOne(id) {
 }
 
 // Sửa danh sách: luôn đọc lại bản trên máy trước (có thể vừa lưu thêm villa ở thẻ khác).
-function change(edit, text) {
-  const before = Book.load(), b = Book.clean(before);
+function change(edit, text, onUndo) {
+  const before = readBook(), b = Book.clean(before);
   edit(b);
-  if (!Book.save(b)) return toast('Trình duyệt này không cho lưu, thử Chrome hoặc Safari');
-  book = Book.load();
+  writeBook(b);
   if (!$('nen').hidden) closeSheet();
   render();
-  if (text) toast(text, () => { Book.save(before); book = Book.load(); load(); });
+  if (text) toast(text, () => { onUndo?.(); writeBook(before); load(); });
 }
 function dropVilla(id) {
   const x = book.v.find(v => v.id === id);
-  change(b => { b.v = b.v.filter(v => v.id !== id); }, `Đã bỏ ${x?.name || 'villa'}`);
+  Book.markDropped([id], true);
+  change(b => { b.v = b.v.filter(v => v.id !== id); }, `Đã bỏ ${x?.name || 'villa'}`, () => Book.markDropped([id], false));
 }
 
 // ─── Mời chủ, thêm villa ───────────────────────────────────
@@ -382,7 +392,7 @@ async function addLink() {
 function importBook(hash, say) {
   const other = Book.fromHash(hash);
   if (!other?.v.length) return toast('Link bị thiếu chữ, copy lại nguyên link nhé');
-  addVillas(other.v, say);
+  return addVillas(other.v, say);
 }
 // say = false: mở từ link chủ gửi, không phải tự tay dán.
 function addVillas(villas, say) {
@@ -393,8 +403,9 @@ function addVillas(villas, say) {
   else if (r.dropped) toast(`Đã đủ ${Book.MAX} căn: thêm được ${r.added}, còn ${r.dropped} căn chưa vào. Bỏ bớt rồi mở lại link.`);
   else if (!r.added) { if (say) toast('Đã có đủ villa của link này'); }
   else if (!before.v.length) toast(FIRST_SAVE(r.added));
-  else toast(`Đã thêm ${r.added} căn`, () => { Book.save(before); book = Book.load(); load(); });
+  else toast(`Đã thêm ${r.added} căn`, () => { writeBook(before); load(); });
   load();
+  return r.ok && !r.dropped;
 }
 
 // ─── Bắt đầu ───────────────────────────────────────────────
@@ -405,9 +416,9 @@ function start() {
   // Tải lại / quay lại trang thì không thêm lần nữa.
   try {
     if (sessionStorage.getItem('villio_link') === m[1]) return load();
-    sessionStorage.setItem('villio_link', m[1]);
-  } catch (_) { /* máy không cho lưu: thêm lại từ link mỗi lần mở */ }
-  importBook(m[1], false);
+  } catch (_) {}
+  // Chưa lưu đủ (máy không cho lưu, đã đủ căn) thì không đánh dấu: lần mở sau đọc lại từ link.
+  if (importBook(m[1], false)) try { sessionStorage.setItem('villio_link', m[1]); } catch (_) {}
   if (!seq) load();
 }
 window.addEventListener('hashchange', start);
@@ -415,7 +426,7 @@ window.addEventListener('hashchange', start);
 function wake() {
   const n = JSON.stringify(book);
   book = readBook();
-  if (day < today()) { day = today(); if (month < monthOf(day)) { month = monthOf(day); loadedAt = 0; } }
+  if (day < today()) loadedAt = 0;
   if (n !== JSON.stringify(book) || Date.now() - loadedAt > 60000) load();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !loading) wake(); });

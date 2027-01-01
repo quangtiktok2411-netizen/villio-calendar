@@ -127,11 +127,21 @@ const Book = {
   save(b) {
     try { localStorage.setItem(Book.KEY, JSON.stringify(b)); return true; } catch (_) { return false; }
   },
+  // Villa sale đã tự tay bỏ: mở lại link 1 villa để xem thì không tự thêm về. Chủ động thêm thì xoá dấu.
+  DROPPED: 'villio_da_bo',
+  droppedIds() {
+    try { const d = JSON.parse(localStorage.getItem(Book.DROPPED)); return Array.isArray(d) ? d : []; } catch (_) { return []; }
+  },
+  markDropped(ids, on) {
+    const rest = Book.droppedIds().filter(x => !ids.includes(x));
+    try { localStorage.setItem(Book.DROPPED, JSON.stringify(on ? [...rest, ...ids].slice(-200) : rest)); } catch (_) {}
+  },
   // props: [{id, name}]. dropped = đã đủ MAX căn, không thêm được
   merge(props) {
     const b = Book.load(), had = new Set(b.v.map(x => x.id));
     const fresh = Book.clean({ v: props }).v.filter(x => !had.has(x.id));
     const all = Book.clean({ v: [...b.v, ...fresh] }), added = all.v.length - b.v.length;
+    Book.markDropped(fresh.map(x => x.id), false);
     return { ok: Book.save(all), all, added, dropped: fresh.length - added };
   },
   // Link nhiều villa: để sau dấu # nên trình duyệt không gửi phần này lên máy chủ nào. Chỉ có mã, app cũng tạo đúng khuôn này.

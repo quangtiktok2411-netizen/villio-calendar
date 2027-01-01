@@ -277,10 +277,10 @@ function renderSave() {
   document.body.classList.add('co-luu');
 }
 
-// Mở link là villa tự vào danh sách của sale. Đã bấm Hoàn tác thì tải lại trang không tự thêm nữa.
+// Mở link là villa tự vào danh sách của sale, trừ villa sale đã tự tay bỏ.
 function autoSave() {
-  const key = 'villio_bo_' + propInfo.id, before = Book.load();
-  try { if (sessionStorage.getItem(key)) return; } catch (_) {}
+  const before = Book.load();
+  if (Book.droppedIds().includes(propInfo.id)) return;
   const r = Book.merge([propInfo]);
   if (!r.ok || !r.added) return; // máy không cho lưu, đã đủ căn, hoặc đã có sẵn: nút ở đáy lo
   const box = document.getElementById('bao');
@@ -290,7 +290,7 @@ function autoSave() {
   box.querySelector('button').onclick = () => {
     clearTimeout(timer);
     box.hidden = true;
-    try { sessionStorage.setItem(key, '1'); } catch (_) {}
+    Book.markDropped([propInfo.id], true);
     const b = Book.load();
     Book.save({ v: b.v.filter(x => x.id !== propInfo.id) });
     renderSave();
@@ -566,7 +566,10 @@ function busyDays() {
 const nightsFrom = d => Array.from({ length: nights }, (_, i) => add(d, i));
 
 function renderCal() {
-  const busy = busyDays(), now = today();
+  const busy = busyDays(), now = today(), t = new Date();
+  // Trang để mở qua ngày, qua tháng: bỏ ngày đã qua, về tháng này.
+  if (day && day < now) day = null;
+  if (new Date(calYear, calMonth + 1, 1) <= t) { calYear = t.getFullYear(); calMonth = t.getMonth(); }
   const dim = new Date(calYear, calMonth + 1, 0).getDate(), first = new Date(calYear, calMonth, 1);
   const kin = new Set();
   let cells = '<div></div>'.repeat(isoWeekday(first) - 1);
@@ -580,7 +583,6 @@ function renderCal() {
     cells += `<button class="${cls}" ${past || busy.has(iso) ? 'disabled' : ''} onclick="pickDay('${iso}')">${n}<span class="lunar${big ? ' big' : ''}">${l.day === 1 ? '1/' + l.month : l.day === 15 ? 'Rằm' : l.day}</span>${
       past || busy.has(iso) ? '' : `<span class="dprice">${price ? fmtMoneyShort(price) : 'Liên hệ'}</span>`}${VietLunar.holiday(date) ? '<span class="star">★</span>' : ''}</button>`;
   }
-  const t = new Date();
   document.getElementById('cal-content').innerHTML = `
     <div class="cal-nav">
       <button class="cal-title" aria-expanded="${pickingMonth}" onclick="toggleMonths()">${mNames[calMonth]} ${calYear} ▾</button>
